@@ -9,11 +9,13 @@
   const Render = window.StreamerFightRender;
 
   const COLS = 5;
+  const ROWS = 4;
   const CARD_W = 220;
-  const CARD_H = 210;
-  const CARD_X = 70;
-  const CARD_Y = 168;
-  const CARD_GAP = 16;
+  const CARD_H = 86;
+  const CARD_X = 66;
+  const CARD_Y = 128;
+  const CARD_GAP_X = 12;
+  const CARD_GAP_Y = 8;
 
   const state = {
     screen: "title",
@@ -37,6 +39,7 @@
   function startFight() {
     const c1 = ROSTER[state.p1Index];
     const c2 = ROSTER[state.p2Index];
+    Fighter.resetWorld();
     state.p1 = Fighter.createFighter(c1, 360, 1, 1);
     state.p2 = Fighter.createFighter(c2, 920, -1, 2);
     state.brain = AI.createBrain();
@@ -52,10 +55,19 @@
 
   function cardAt(index) {
     const col = index % COLS;
+    const row = Math.floor(index / COLS);
     return {
-      x: CARD_X + col * (CARD_W + CARD_GAP),
-      y: CARD_Y,
+      x: CARD_X + col * (CARD_W + CARD_GAP_X),
+      y: CARD_Y + row * (CARD_H + CARD_GAP_Y),
     };
+  }
+
+  function moveIndex(index, dx, dy) {
+    let col = index % COLS;
+    let row = Math.floor(index / COLS);
+    col = (col + dx + COLS) % COLS;
+    row = (row + dy + ROWS) % ROWS;
+    return row * COLS + col;
   }
 
   function handleMenus() {
@@ -79,33 +91,26 @@
         state.screen = "title";
         return;
       }
-      if (state.selectTurn === 1) {
-        if (Input.wasPressed("KeyA") || Input.wasPressed("ArrowLeft")) {
-          state.p1Index = (state.p1Index + ROSTER.length - 1) % ROSTER.length;
-          Audio.select();
-        }
-        if (Input.wasPressed("KeyD") || Input.wasPressed("ArrowRight")) {
-          state.p1Index = (state.p1Index + 1) % ROSTER.length;
-          Audio.select();
-        }
-      } else if (state.mode === "versus") {
-        if (Input.wasPressed("ArrowLeft")) {
-          state.p2Index = (state.p2Index + ROSTER.length - 1) % ROSTER.length;
-          Audio.select();
-        }
-        if (Input.wasPressed("ArrowRight")) {
-          state.p2Index = (state.p2Index + 1) % ROSTER.length;
-          Audio.select();
-        }
-      } else {
-        if (Input.wasPressed("KeyA") || Input.wasPressed("ArrowLeft")) {
-          state.p2Index = (state.p2Index + ROSTER.length - 1) % ROSTER.length;
-          Audio.select();
-        }
-        if (Input.wasPressed("KeyD") || Input.wasPressed("ArrowRight")) {
-          state.p2Index = (state.p2Index + 1) % ROSTER.length;
-          Audio.select();
-        }
+      const keyIndex = state.selectTurn === 1 ? "p1Index" : "p2Index";
+      const left = state.selectTurn === 2 && state.mode === "versus" ? Input.wasPressed("ArrowLeft") : Input.wasPressed("KeyA") || Input.wasPressed("ArrowLeft");
+      const right = state.selectTurn === 2 && state.mode === "versus" ? Input.wasPressed("ArrowRight") : Input.wasPressed("KeyD") || Input.wasPressed("ArrowRight");
+      const up = state.selectTurn === 2 && state.mode === "versus" ? Input.wasPressed("ArrowUp") : Input.wasPressed("KeyW") || Input.wasPressed("ArrowUp");
+      const down = state.selectTurn === 2 && state.mode === "versus" ? Input.wasPressed("ArrowDown") : Input.wasPressed("KeyS") || Input.wasPressed("ArrowDown");
+      if (left) {
+        state[keyIndex] = moveIndex(state[keyIndex], -1, 0);
+        Audio.select();
+      }
+      if (right) {
+        state[keyIndex] = moveIndex(state[keyIndex], 1, 0);
+        Audio.select();
+      }
+      if (up) {
+        state[keyIndex] = moveIndex(state[keyIndex], 0, -1);
+        Audio.select();
+      }
+      if (down) {
+        state[keyIndex] = moveIndex(state[keyIndex], 0, 1);
+        Audio.select();
       }
 
       const confirm =
@@ -138,15 +143,15 @@
   }
 
   function spawnSparks(x, y, color) {
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 10; i++) {
       state.sparks.push({
         x,
         y,
-        r: 3 + Math.random() * 4,
+        r: 2 + Math.random() * 4,
         color,
         life: 12,
-        vx: (Math.random() - 0.5) * 6,
-        vy: (Math.random() - 0.8) * 5,
+        vx: (Math.random() - 0.5) * 7,
+        vy: (Math.random() - 0.8) * 6,
       });
     }
   }
@@ -155,6 +160,11 @@
     if (state.intro > 0) {
       state.intro -= 1;
       state.banner = state.intro > 50 ? "ROUND 1" : "FIGHT!";
+      return;
+    }
+
+    if (Fighter.world.hitstop > 0) {
+      Fighter.world.hitstop -= 1;
       return;
     }
 
@@ -168,13 +178,14 @@
       Fighter.updateFighter(state.p2, p2In, state.p1);
       Fighter.separate(state.p1, state.p2);
       Fighter.resolveHits(state.p1, state.p2);
+      Fighter.updateWorld(state.p1, state.p2);
       if (state.p1.health < p1Hp) {
-        spawnSparks(state.p1.x, state.p1.y - 80, "#ffd36a");
-        state.shake = 8;
+        spawnSparks(state.p1.x, state.p1.y - 100, "#ffd36a");
+        state.shake = 7 + Math.min(8, p1Hp - state.p1.health);
       }
       if (state.p2.health < p2Hp) {
-        spawnSparks(state.p2.x, state.p2.y - 80, "#ffd36a");
-        state.shake = 8;
+        spawnSparks(state.p2.x, state.p2.y - 100, "#ffd36a");
+        state.shake = 7 + Math.min(8, p2Hp - state.p2.health);
       }
 
       if (state.p1.health <= 0 || state.p2.health <= 0 || state.timer <= 0) {
@@ -195,6 +206,7 @@
     } else {
       Fighter.updateFighter(state.p1, Input.empty(), state.p2);
       Fighter.updateFighter(state.p2, Input.empty(), state.p1);
+      Fighter.updateWorld(state.p1, state.p2);
     }
 
     for (const s of state.sparks) {
@@ -208,7 +220,7 @@
 
   function drawTitle() {
     Render.drawArena(ctx, state.t);
-    ctx.fillStyle = "rgba(7,6,12,0.55)";
+    ctx.fillStyle = "rgba(7,6,12,0.5)";
     ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#f4f0ff";
     ctx.font = "700 72px Trebuchet MS, sans-serif";
@@ -216,12 +228,12 @@
     ctx.fillText("STREAMER FIGHT", 640, 250);
     ctx.fillStyle = "#ff4d8d";
     ctx.font = "22px Trebuchet MS, sans-serif";
-    ctx.fillText("A crude parody of streaming culture, with an invented roster.", 640, 292);
+    ctx.fillText("Twenty invented fighters. No real people.", 640, 292);
     ctx.fillStyle = "#d7cfff";
     ctx.font = "20px Trebuchet MS, sans-serif";
     ctx.fillText("Press 1 or Enter  ·  Fight the CPU", 640, 380);
     ctx.fillText("Press 2  ·  Local versus", 640, 414);
-    ctx.fillStyle = "#9b93b8";
+    ctx.fillStyle = "#c8b8a8";
     ctx.font = "16px Trebuchet MS, sans-serif";
     ctx.fillText("Click the canvas, then use the keyboard.", 640, 470);
     ctx.textAlign = "left";
@@ -229,20 +241,21 @@
 
   function drawSelect() {
     Render.drawArena(ctx, state.t);
-    ctx.fillStyle = "rgba(7,6,12,0.62)";
+    ctx.fillStyle = "rgba(7,6,12,0.58)";
     ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#f4f0ff";
-    ctx.font = "700 36px Trebuchet MS, sans-serif";
-    ctx.fillText("CHARACTER SELECT", 70, 80);
-    ctx.fillStyle = "#9b93b8";
-    ctx.font = "16px Trebuchet MS, sans-serif";
+    ctx.font = "700 32px Trebuchet MS, sans-serif";
+    ctx.fillText("CHARACTER SELECT", 66, 56);
+    ctx.fillStyle = "#c8b8a8";
+    ctx.font = "15px Trebuchet MS, sans-serif";
     const who =
       state.selectTurn === 1
-        ? "Player 1: A/D or arrows to browse, Enter or J to lock in."
+        ? "Player 1: WASD or arrows to browse all 20, Enter or J to lock in."
         : state.mode === "cpu"
-          ? "CPU opponent: A/D or arrows to browse, Enter or J to start."
+          ? "CPU opponent: WASD or arrows to browse, Enter or J to start."
           : "Player 2: arrows to browse, Enter or Numpad 1 to start.";
-    ctx.fillText(who, 70, 112);
+    ctx.fillText(who, 66, 84);
+    ctx.fillText(`${ROSTER.length} fighters`, 1120, 56);
 
     ROSTER.forEach((char, i) => {
       const pos = cardAt(i);
@@ -253,48 +266,47 @@
       Render.drawPortrait(ctx, char, pos.x, pos.y, CARD_W, CARD_H, selected);
       if (i === state.p1Index) {
         ctx.fillStyle = "#4de0ff";
-        ctx.font = "700 13px Trebuchet MS, sans-serif";
-        ctx.fillText("P1", pos.x + CARD_W - 34, pos.y + 24);
+        ctx.font = "700 11px Trebuchet MS, sans-serif";
+        ctx.fillText("P1", pos.x + CARD_W - 28, pos.y + 16);
       }
       if (state.selectTurn === 2 && i === state.p2Index) {
         ctx.fillStyle = "#ff9a3c";
-        ctx.font = "700 13px Trebuchet MS, sans-serif";
-        ctx.fillText(state.mode === "cpu" ? "CPU" : "P2", pos.x + CARD_W - 46, pos.y + 42);
+        ctx.font = "700 11px Trebuchet MS, sans-serif";
+        ctx.fillText(state.mode === "cpu" ? "CPU" : "P2", pos.x + CARD_W - 36, pos.y + 30);
       }
     });
 
     const focus = ROSTER[state.selectTurn === 1 ? state.p1Index : state.p2Index];
-    ctx.fillStyle = "#161222";
-    Render.roundRect(ctx, 70, 400, 1140, 250, 12);
+    ctx.fillStyle = "#16121a";
+    Render.roundRect(ctx, 66, 508, 1148, 188, 12);
     ctx.fill();
     ctx.fillStyle = focus.color;
-    ctx.font = "700 28px Trebuchet MS, sans-serif";
-    ctx.fillText(`${focus.name}  ·  ${focus.title}`, 96, 444);
+    ctx.font = "700 24px Trebuchet MS, sans-serif";
+    ctx.fillText(`${focus.name}  ·  ${focus.title}`, 88, 540);
     ctx.fillStyle = "#d7cfff";
-    ctx.font = "16px Trebuchet MS, sans-serif";
-    wrapText(ctx, focus.bio, 96, 476, 760, 22);
-    ctx.fillStyle = "#9b93b8";
-    ctx.fillText(`Style: ${focus.style}`, 96, 546);
-    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 96, 570);
-    ctx.fillText(`Light: ${focus.light.name} (${focus.light.damage})`, 96, 594);
-    ctx.fillText(`Heavy: ${focus.heavy.name} (${focus.heavy.damage})`, 96, 618);
+    ctx.font = "15px Trebuchet MS, sans-serif";
+    wrapText(ctx, focus.bio, 88, 566, 760, 20);
+    ctx.fillStyle = "#c8b8a8";
+    ctx.fillText(`Style: ${focus.style}    Ability: ${focus.ability}`, 88, 628);
+    ctx.fillText(`Light: ${focus.light.name}    Heavy: ${focus.heavy.name}    Special: ${focus.special.name}`, 88, 652);
+    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 88, 676);
 
-    ctx.fillStyle = "#1a1428";
-    Render.roundRect(ctx, 900, 430, 280, 190, 10);
+    ctx.fillStyle = "#1a1420";
+    Render.roundRect(ctx, 900, 528, 286, 148, 10);
     ctx.fill();
-    statBar(ctx, 920, 456, "HP", focus.hp / 140, focus.color);
-    statBar(ctx, 920, 500, "SPD", focus.speed / 4.2, focus.color);
-    statBar(ctx, 920, 544, "PWR", focus.heavy.damage / 20, focus.color);
+    statBar(ctx, 918, 556, "HP", focus.hp / 146, focus.color);
+    statBar(ctx, 918, 596, "SPD", focus.speed / 4.3, focus.color);
+    statBar(ctx, 918, 636, "PWR", focus.heavy.damage / 20, focus.color);
   }
 
   function statBar(ctx, x, y, label, pct, color) {
-    ctx.fillStyle = "#9b93b8";
+    ctx.fillStyle = "#c8b8a8";
     ctx.font = "13px Trebuchet MS, sans-serif";
     ctx.fillText(label, x, y);
     ctx.fillStyle = "#2a2540";
-    ctx.fillRect(x + 42, y - 12, 190, 12);
+    ctx.fillRect(x + 42, y - 12, 200, 12);
     ctx.fillStyle = color;
-    ctx.fillRect(x + 42, y - 12, 190 * Math.max(0.08, Math.min(1, pct)), 12);
+    ctx.fillRect(x + 42, y - 12, 200 * Math.max(0.08, Math.min(1, pct)), 12);
   }
 
   function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
@@ -320,6 +332,7 @@
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
     Render.drawArena(ctx, state.t);
+    Render.drawWorld(ctx, Fighter.world);
     Render.drawFighter(ctx, state.p1, state.t);
     Render.drawFighter(ctx, state.p2, state.t);
     Render.drawHitSparks(ctx, state.sparks);
@@ -408,6 +421,7 @@
           y: state.p1.y,
           health: state.p1.health,
           state: state.p1.state,
+          cooldown: state.p1.cooldown,
         },
         p2: state.p2 && {
           name: state.p2.char.name,
@@ -416,7 +430,8 @@
           health: state.p2.health,
           state: state.p2.state,
         },
-        roster: ROSTER.map((c) => c.name),
+        roster: ROSTER.map((c) => ({ name: c.name, ability: c.ability, id: c.id })),
+        projectiles: Fighter.world.projectiles.length,
       };
     },
     byId,

@@ -53,5 +53,12 @@
     jump() {
       tone(360, 0.07, "triangle", 0.025);
     },
+    special() {
+      tone(300, 0.08, "sawtooth", 0.04);
+      setTimeout(() => tone(520, 0.1, "square", 0.03), 40);
+    },
+    land() {
+      tone(90, 0.05, "triangle", 0.02);
+    },
   };
 })(window);

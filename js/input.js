@@ -10,6 +10,7 @@
     "KeyJ",
     "KeyK",
     "KeyL",
+    "KeyH",
     "ShiftLeft",
     "ArrowLeft",
     "ArrowRight",
@@ -18,9 +19,11 @@
     "Numpad1",
     "Numpad2",
     "Numpad3",
+    "Numpad4",
     "KeyU",
     "KeyI",
     "KeyO",
+    "KeyP",
     "Digit1",
     "Digit2",
     "Enter",
@@ -58,6 +61,7 @@
       crouch: isDown("KeyS"),
       light: wasPressed("KeyJ"),
       heavy: wasPressed("KeyK"),
+      special: wasPressed("KeyH"),
       block: isDown("KeyL") || isDown("ShiftLeft"),
     };
   }
@@ -70,6 +74,7 @@
       crouch: isDown("ArrowDown"),
       light: wasPressed("Numpad1") || wasPressed("KeyU"),
       heavy: wasPressed("Numpad2") || wasPressed("KeyI"),
+      special: wasPressed("Numpad4") || wasPressed("KeyP"),
       block: isDown("Numpad3") || isDown("KeyO"),
     };
   }
@@ -88,6 +93,7 @@
         crouch: false,
         light: false,
         heavy: false,
+        special: false,
         block: false,
       };
     },
