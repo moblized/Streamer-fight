@@ -305,6 +305,9 @@
     ctx.fillText(`Light: ${focus.light.name}    Heavy: ${focus.heavy.name}    Special: ${focus.special.name}`, 44, 658);
     ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 44, 680);
 
+    ctx.fillStyle = "#0b0910";
+    ctx.fillRect(0, 698, 1280, 22);
+
     ctx.fillStyle = "#1a1420";
     Render.roundRect(ctx, 940, 536, 292, 140, 10);
     ctx.fill();
@@ -378,7 +381,25 @@
     ctx.textAlign = "left";
   }
 
+  function drawLoading() {
+    ctx.fillStyle = "#0b0910";
+    ctx.fillRect(0, 0, 1280, 720);
+    ctx.fillStyle = "#f4f0ff";
+    ctx.font = "700 36px Trebuchet MS, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("LOADING THE NEST", 640, 350);
+    ctx.fillStyle = "#c8b8a8";
+    ctx.font = "16px Trebuchet MS, sans-serif";
+    ctx.fillText("Illustrated fighters and arena", 640, 386);
+    ctx.textAlign = "left";
+  }
+
   function frame() {
+    if (!Render.artReady()) {
+      drawLoading();
+      requestAnimationFrame(frame);
+      return;
+    }
     state.t += 1;
     Audio.unlock();
     handleMenus();

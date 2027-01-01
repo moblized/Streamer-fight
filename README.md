@@ -67,6 +67,6 @@ You can also run `npm start`.
 
 ## Prototype scope
 
-Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus. Each fighter has a distinct silhouette, face, clothing, and props drawn on canvas.
+Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus. Each fighter uses original illustrated full-body art with idle and attack poses, consistent lighting, faces, clothing, and props. The arena is an illustrated studio stage.
 
 Not included yet: online play, photographed sprite sheets, or a full combo cancel system.

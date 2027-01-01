@@ -198,6 +198,9 @@
   }
 
   function drawArena(ctx, t) {
+    const Art = global.StreamerFightArt;
+    if (Art && Art.ready() && Art.drawArena(ctx, t, CHAT)) return;
+
     const sky = ctx.createLinearGradient(0, 0, 0, 720);
     sky.addColorStop(0, "#100c16");
     sky.addColorStop(0.4, "#1a1424");
@@ -475,6 +478,8 @@
 
   function drawFighter(ctx, f, t) {
     const look = lookOf(f.char);
+    const Art = global.StreamerFightArt;
+    if (Art && Art.ready() && Art.drawFighter(ctx, f, t, look, drawAttackFx)) return;
     const p = pose(f, t);
     const scale = (f.char.build === "heavy" ? 1.12 : f.char.build === "slim" ? 1.02 : 1.06) * (look.height / 200) * 1.18;
     ctx.save();
@@ -1399,6 +1404,8 @@
   }
 
   function drawPortrait(ctx, char, x, y, w, h, selected) {
+    const Art = global.StreamerFightArt;
+    if (Art && Art.ready() && Art.drawPortrait(ctx, char, x, y, w, h, selected, roundRect)) return;
     ctx.fillStyle = selected ? "#322838" : "#1c1822";
     roundRect(ctx, x, y, w, h, 8);
     ctx.fill();
@@ -1448,6 +1455,8 @@
   }
 
   function drawPreview(ctx, char, x, y, scale, t) {
+    const Art = global.StreamerFightArt;
+    if (Art && Art.ready() && Art.drawPreview(ctx, char, x, y, scale)) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scale, scale);
@@ -1551,5 +1560,8 @@
     drawWorld,
     roundRect,
     LOOKS,
+    artReady() {
+      return !!(global.StreamerFightArt && global.StreamerFightArt.ready());
+    },
   };
 })(window);
