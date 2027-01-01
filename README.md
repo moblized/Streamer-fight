@@ -67,6 +67,6 @@ You can also run `npm start`.
 
 ## Prototype scope
 
-Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus.
+Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus. Each fighter has a distinct silhouette, face, clothing, and props drawn on canvas.
 
-Not included yet: online play, sprite sheets, or a full combo cancel system.
+Not included yet: online play, photographed sprite sheets, or a full combo cancel system.

@@ -346,6 +346,7 @@
       life: 90,
       color: f.char.color,
       facing: f.facing,
+      kind: move.projectile,
     });
   }
 

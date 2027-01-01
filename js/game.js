@@ -10,11 +10,11 @@
 
   const COLS = 5;
   const ROWS = 4;
-  const CARD_W = 220;
-  const CARD_H = 86;
-  const CARD_X = 66;
-  const CARD_Y = 128;
-  const CARD_GAP_X = 12;
+  const CARD_W = 168;
+  const CARD_H = 100;
+  const CARD_X = 392;
+  const CARD_Y = 72;
+  const CARD_GAP_X = 8;
   const CARD_GAP_Y = 8;
 
   const state = {
@@ -241,21 +241,36 @@
 
   function drawSelect() {
     Render.drawArena(ctx, state.t);
-    ctx.fillStyle = "rgba(7,6,12,0.58)";
+    ctx.fillStyle = "rgba(7,6,12,0.78)";
     ctx.fillRect(0, 0, 1280, 720);
     ctx.fillStyle = "#f4f0ff";
-    ctx.font = "700 32px Trebuchet MS, sans-serif";
-    ctx.fillText("CHARACTER SELECT", 66, 56);
+    ctx.font = "700 28px Trebuchet MS, sans-serif";
+    ctx.fillText("CHARACTER SELECT", 28, 42);
     ctx.fillStyle = "#c8b8a8";
-    ctx.font = "15px Trebuchet MS, sans-serif";
+    ctx.font = "14px Trebuchet MS, sans-serif";
     const who =
       state.selectTurn === 1
         ? "Player 1: WASD or arrows to browse all 20, Enter or J to lock in."
         : state.mode === "cpu"
           ? "CPU opponent: WASD or arrows to browse, Enter or J to start."
           : "Player 2: arrows to browse, Enter or Numpad 1 to start.";
-    ctx.fillText(who, 66, 84);
-    ctx.fillText(`${ROSTER.length} fighters`, 1120, 56);
+    ctx.fillText(who, 28, 64);
+    ctx.fillText(`${ROSTER.length} fighters`, 1148, 42);
+
+    const focus = ROSTER[state.selectTurn === 1 ? state.p1Index : state.p2Index];
+    ctx.fillStyle = "#16121a";
+    Render.roundRect(ctx, 24, 78, 352, 424, 12);
+    ctx.fill();
+    ctx.strokeStyle = focus.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    Render.drawPreview(ctx, focus, 200, 478, 1.28, state.t);
+    ctx.fillStyle = focus.color;
+    ctx.font = "700 20px Trebuchet MS, sans-serif";
+    ctx.fillText(focus.name, 40, 108);
+    ctx.fillStyle = "#d7cfff";
+    ctx.font = "13px Trebuchet MS, sans-serif";
+    ctx.fillText(focus.title, 40, 128);
 
     ROSTER.forEach((char, i) => {
       const pos = cardAt(i);
@@ -276,27 +291,26 @@
       }
     });
 
-    const focus = ROSTER[state.selectTurn === 1 ? state.p1Index : state.p2Index];
     ctx.fillStyle = "#16121a";
-    Render.roundRect(ctx, 66, 508, 1148, 188, 12);
+    Render.roundRect(ctx, 24, 516, 1232, 180, 12);
     ctx.fill();
     ctx.fillStyle = focus.color;
-    ctx.font = "700 24px Trebuchet MS, sans-serif";
-    ctx.fillText(`${focus.name}  ·  ${focus.title}`, 88, 540);
+    ctx.font = "700 22px Trebuchet MS, sans-serif";
+    ctx.fillText(`${focus.name}  ·  ${focus.title}`, 44, 548);
     ctx.fillStyle = "#d7cfff";
     ctx.font = "15px Trebuchet MS, sans-serif";
-    wrapText(ctx, focus.bio, 88, 566, 760, 20);
+    wrapText(ctx, focus.bio, 44, 574, 820, 20);
     ctx.fillStyle = "#c8b8a8";
-    ctx.fillText(`Style: ${focus.style}    Ability: ${focus.ability}`, 88, 628);
-    ctx.fillText(`Light: ${focus.light.name}    Heavy: ${focus.heavy.name}    Special: ${focus.special.name}`, 88, 652);
-    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 88, 676);
+    ctx.fillText(`Style: ${focus.style}    Ability: ${focus.ability}`, 44, 636);
+    ctx.fillText(`Light: ${focus.light.name}    Heavy: ${focus.heavy.name}    Special: ${focus.special.name}`, 44, 658);
+    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 44, 680);
 
     ctx.fillStyle = "#1a1420";
-    Render.roundRect(ctx, 900, 528, 286, 148, 10);
+    Render.roundRect(ctx, 940, 536, 292, 140, 10);
     ctx.fill();
-    statBar(ctx, 918, 556, "HP", focus.hp / 146, focus.color);
-    statBar(ctx, 918, 596, "SPD", focus.speed / 4.3, focus.color);
-    statBar(ctx, 918, 636, "PWR", focus.heavy.damage / 20, focus.color);
+    statBar(ctx, 958, 568, "HP", focus.hp / 146, focus.color);
+    statBar(ctx, 958, 604, "SPD", focus.speed / 4.3, focus.color);
+    statBar(ctx, 958, 640, "PWR", focus.heavy.damage / 20, focus.color);
   }
 
   function statBar(ctx, x, y, label, pct, color) {
