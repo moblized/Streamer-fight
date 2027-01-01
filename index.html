@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Streamer Fight</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2312101c'/><circle cx='16' cy='16' r='7' fill='%23ff3355'/></svg>" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="live-dot" aria-hidden="true"></span>
+          <h1>STREAMER FIGHT</h1>
+        </div>
+        <p class="tagline">Original roster. Invented drama. Zero real people.</p>
+      </header>
+
+      <main class="stage-wrap">
+        <canvas
+          id="game"
+          width="1280"
+          height="720"
+          tabindex="0"
+          aria-label="Streamer Fight game canvas"
+        ></canvas>
+      </main>
+
+      <footer class="help">
+        <div>
+          <strong>P1</strong> A/D move · W jump · S crouch · J light · K heavy · L block
+        </div>
+        <div>
+          <strong>P2</strong> ←/→ move · ↑ jump · ↓ crouch · U / Numpad 1 light · I / Numpad 2 heavy · O / Numpad 3 block
+        </div>
+        <div>
+          <strong>Menus</strong> Enter confirm · Esc back · 1 vs CPU · 2 local versus
+        </div>
+      </footer>
+    </div>
+
+    <script src="js/characters.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/input.js"></script>
+    <script src="js/fighter.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/render.js"></script>
+    <script src="js/game.js"></script>
+  </body>
+</html>
