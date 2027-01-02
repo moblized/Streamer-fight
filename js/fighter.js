@@ -321,7 +321,9 @@
     defender.lift = 0;
     defender.spin = 0;
     defender.throwTilt = 0;
+    defender.facing = -attacker.facing;
     attacker.spin = 0;
+    placeThrown(attacker, defender, holdGap(attacker, defender));
     global.StreamerFightAudio.throwMove();
     spawnFx(defender.x, defender.y - 90, attacker.char.color, 10, 6);
   }
@@ -478,6 +480,15 @@
     return 240;
   }
 
+  function holdGap(f, opponent) {
+    const Art = global.StreamerFightArt;
+    const Render = global.StreamerFightRender;
+    if (Art && Art.holdGap && Render && Render.LOOKS) {
+      return Art.holdGap(f, opponent, Render.LOOKS[f.char.id], Render.LOOKS[opponent.char.id]);
+    }
+    return 160;
+  }
+
   function placeThrown(f, opponent, dist) {
     opponent.x = f.x + f.facing * dist;
     clampStage(opponent);
@@ -498,20 +509,20 @@
         opponent.y = GROUND;
         opponent.facing = -f.facing;
         opponent.spin = 0;
-        const gap = throwGap(f, opponent);
+        const gap = holdGap(f, opponent);
         if (t < 16) {
           placeThrown(f, opponent, gap);
-          opponent.lift = Math.min(22, t * 1.4);
+          opponent.lift = 0;
           opponent.throwTilt = 0;
         } else if (t < 34) {
           const p = (t - 16) / 18;
-          placeThrown(f, opponent, gap + p * 168);
-          opponent.lift = 22 + Math.sin(p * Math.PI) * 70;
-          opponent.throwTilt = 0;
+          placeThrown(f, opponent, gap + 28 + p * 196);
+          opponent.lift = 36 + Math.sin(p * Math.PI) * 124;
+          opponent.throwTilt = -f.facing * 0.38 * Math.sin(p * Math.PI);
         } else {
           const p = Math.min(1, (t - 34) / 10);
-          placeThrown(f, opponent, gap + 168);
-          opponent.lift = Math.max(0, 18 * (1 - p));
+          placeThrown(f, opponent, gap + 224);
+          opponent.lift = Math.max(0, 16 * (1 - p));
           opponent.throwTilt = 0;
         }
       }

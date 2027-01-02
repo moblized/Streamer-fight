@@ -51,20 +51,19 @@
       pose: "attack",
       mode: "poly",
       poly: [
-        [0.47, 0.195],
-        [0.56, 0.165],
-        [0.68, 0.185],
-        [0.80, 0.22],
-        [0.90, 0.25],
-        [0.955, 0.30],
-        [0.95, 0.37],
-        [0.88, 0.415],
-        [0.76, 0.42],
-        [0.64, 0.40],
-        [0.54, 0.345],
-        [0.465, 0.275],
+        [0.50, 0.175],
+        [0.58, 0.155],
+        [0.70, 0.165],
+        [0.82, 0.185],
+        [0.92, 0.20],
+        [0.995, 0.22],
+        [0.995, 0.40],
+        [0.90, 0.43],
+        [0.76, 0.435],
+        [0.62, 0.40],
+        [0.54, 0.34],
+        [0.50, 0.26],
       ],
-      pieceSkip: "mira-rings",
     },
     ruckus: {
       kind: "arm",
@@ -245,16 +244,16 @@
       kind: "leg",
       mode: "poly",
       poly: [
-        [0.17, 0.60],
-        [0.40, 0.60],
-        [0.43, 0.70],
-        [0.40, 0.82],
-        [0.36, 0.91],
-        [0.38, 0.985],
-        [0.02, 0.985],
-        [0.02, 0.90],
-        [0.05, 0.78],
-        [0.12, 0.68],
+        [0.00, 0.545],
+        [0.42, 0.545],
+        [0.45, 0.66],
+        [0.42, 0.80],
+        [0.40, 0.92],
+        [0.42, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.88],
+        [0.02, 0.74],
+        [0.08, 0.62],
       ],
     },
     dredge: {
@@ -612,14 +611,6 @@
         if (!mask[y * W + x]) continue;
         const oi = (y * W + x) * 4;
         const pi = ((y - miny) * pw + (x - minx)) * 4;
-        if (spec.pieceSkip === "mira-rings") {
-          const r = px[oi];
-          const g = px[oi + 1];
-          const b = px[oi + 2];
-          const max = Math.max(r, g, b);
-          const min = Math.min(r, g, b);
-          if (max >= 168 && max - min <= 52) continue;
-        }
         pdata.data[pi] = px[oi];
         pdata.data[pi + 1] = px[oi + 1];
         pdata.data[pi + 2] = px[oi + 2];
@@ -671,6 +662,12 @@
   function pairGap(a, b, lookA, lookB) {
     if (!a || !b) return 240;
     return Math.ceil(drawnFront(a, lookA) + drawnFront(b, lookB) + 72);
+  }
+
+  function holdGap(a, b, lookA, lookB) {
+    if (!a || !b) return 160;
+    // Close enough for the grabber's hand to reach, far enough that torsos stay separate.
+    return Math.ceil(drawnFront(a, lookA) + drawnFront(b, lookB) - 4);
   }
 
   function spriteFor(f) {
@@ -1013,6 +1010,7 @@
     drawPreview,
     ids: IDS,
     pairGap,
+    holdGap,
     debugTorn(id) {
       const torn = tornFor(id, tornSource(id));
       if (!torn) return null;
