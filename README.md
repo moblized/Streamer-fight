@@ -28,7 +28,8 @@ You can also run `npm start`.
 - Crouch: `S`
 - Light: `J`
 - Heavy: `K`
-- Special: `H`
+- Special: `H` (hold Forward or Down for extra specials)
+- Grab: `G`
 - Block: `L` or Left Shift
 
 **Player 2** (versus mode)
@@ -38,7 +39,16 @@ You can also run `npm start`.
 - Light: `U` or Numpad `1`
 - Heavy: `I` or Numpad `2`
 - Special: `P` or Numpad `4`
+- Grab: `Y` or Numpad `5`
 - Block: `O` or Numpad `3`
+
+## Fight systems
+
+- Combo strings: land the fighter’s listed button string. After a connecting hit, a cancel window lets the next string button or Special come out early.
+- Combo specials: during that cancel window, press Special to chain into the fighter’s combo special.
+- Grabs and throws: press Grab at close range. Throws beat block. Both players grabbing at once is a throw tech.
+- Fatalities: after a KO, **FINISH THEM** appears. Enter that fighter’s fatality input before the timer ends.
+- Brutalities: KO with the fighter’s listed brutality condition to skip the finish window and play a brutality.
 
 ## Roster
 
@@ -65,8 +75,33 @@ You can also run `npm start`.
 | Solstice Ban | Mod Hammer | Final Warning — overhead slam |
 | Wisp Donate | Hype Train | Hype Train — speed buff on hit |
 
+## Grabs, fatalities, and brutalities
+
+| Fighter | Grab / throw | Fatality | Brutality |
+| --- | --- | --- | --- |
+| Grubb | Dumpster Clutch / Alley Toss | Nest Feast — Down Down Forward Special | Swarm Finish |
+| Vexa Quill | Input Grab / Frame Drop | TAS Execution — Forward Forward Light | Perfect Skip |
+| Mute Mira | Mute Hold / Silence Slam | Permanent Mute — Back Forward Down Special | Far Mute |
+| Ruckus Boone | Raid Collar / Furniture Toss | Raid Wipe — Down Forward Down Heavy | Armored Close |
+| Nyx Vale | Staff Hook / Clip Toss | Viral Upload — Forward Down Forward Special | Long Clip |
+| Hexa Volt | Cable Wrap / Packet Drop | Total Disconnect — Down Back Down Special | Late Packet |
+| Brick Overlay | Overlay Grab / Rent Due | Account Closed — Forward Down Back Heavy | Unpaid Toss |
+| Lumen Peck | Tripod Lock / Softbox Slam | Blinding Take — Back Back Forward Special | Long Light |
+| Silt Modem | Cable Hitch / Modem Toss | Connection Lost — Down Down Down Heavy | Handshake End |
+| Juno Patch | Restraint / Cart Flip | Flatline — Down Forward Light | Patched Out |
+| Cobalt Drift | Phase Grip / Archive Drop | File Corrupt — Back Down Forward Special | Phase Out |
+| Marrow Mic | Collar Mic / Stage Dive | Last Episode — Forward Forward Heavy | Hot Close |
+| Pippa Loop | Timeline Grab / Hard Cut Toss | Final Cut — Back Forward Light | Undo Close |
+| Otto Buffer | Wheel Lock / Spinner Toss | Infinite Load — Down Back Forward Special | Wheel End |
+| Kite Ledger | Clipboard Clamp / Spreadsheet Slam | Divide by Zero — Down Forward Down Light | Bad Cell End |
+| Nox Flood | Keyboard Clutch / Chat Toss | Chat Ban — Forward Down Down Special | Caps Close |
+| Vera Static | Antenna Grab / CRT Toss | Signal Lost — Back Down Back Special | Flip End |
+| Dredge Collab | Dual Hold / Puppet Toss | Off Script — Forward Back Forward Heavy | Second Seat End |
+| Solstice Ban | Gavel Lock / Timeout Toss | Ban Hammer — Down Down Back Special | Overhead End |
+| Wisp Donate | Train Hitch / Hype Toss | Last Donation — Forward Forward Special | Hype Close |
+
 ## Prototype scope
 
-Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus. Each fighter uses original illustrated full-body art with idle and attack poses, consistent lighting, faces, clothing, and props. The arena is an illustrated studio stage.
+Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus, combo strings, cancel windows, combo specials, grabs/throws, fatalities, and brutalities. Each fighter uses original illustrated full-body art with idle and attack poses, plus procedural motion, FX, and camera work. The arena is an illustrated studio stage.
 
-Not included yet: online play, photographed sprite sheets, or a full combo cancel system.
+Not included yet: online play or full photographed sprite sheets.

@@ -57,6 +57,29 @@
       tone(300, 0.08, "sawtooth", 0.04);
       setTimeout(() => tone(520, 0.1, "square", 0.03), 40);
     },
+    grab() {
+      tone(160, 0.08, "square", 0.04);
+    },
+    throwMove() {
+      tone(120, 0.12, "sawtooth", 0.05);
+      setTimeout(() => tone(80, 0.16, "triangle", 0.04), 80);
+    },
+    combo() {
+      tone(480, 0.05, "square", 0.03);
+    },
+    fatality() {
+      tone(90, 0.2, "sawtooth", 0.06);
+      setTimeout(() => tone(60, 0.4, "sawtooth", 0.05), 120);
+      setTimeout(() => tone(40, 0.5, "triangle", 0.04), 280);
+    },
+    brutality() {
+      tone(200, 0.1, "square", 0.05);
+      setTimeout(() => tone(70, 0.35, "sawtooth", 0.05), 90);
+    },
+    finish() {
+      tone(220, 0.18, "sawtooth", 0.045);
+      setTimeout(() => tone(140, 0.22, "square", 0.04), 140);
+    },
     land() {
       tone(90, 0.05, "triangle", 0.02);
     },

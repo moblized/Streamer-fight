@@ -44,7 +44,9 @@
 
   function spriteFor(f) {
     const id = f.char.id;
-    const attacking = (f.state === "attack" || f.state === "special") && f.attack;
+    const attacking =
+      ((f.state === "attack" || f.state === "special" || f.state === "grab" || f.state === "throwing" || f.state === "cinematic") &&
+        (f.attack || f.state === "cinematic" || f.state === "throwing" || f.state === "grab"));
     if (attacking && images.attack[id]) return images.attack[id];
     return images.idle[id] || null;
   }
@@ -86,13 +88,33 @@
         lean = -0.08;
         lunge = -6;
       } else if (move && f.timer < move.startup + move.active) {
-        lean = 0.1;
-        lunge = 16;
+        lean = f.attackKind === "combo" ? 0.16 : 0.1;
+        lunge = f.attackKind === "combo" ? 22 : 16;
+        squashX = f.attackKind === "combo" ? 1.06 : 1;
       } else {
         lean = 0.03;
         lunge = 6;
       }
-    } else if (f.state === "ko" || f.health <= 0) {
+    } else if (f.state === "grab") {
+      lean = 0.12;
+      lunge = 14;
+      squashX = 1.04;
+    } else if (f.state === "throwing") {
+      lean = 0.08 + Math.sin((f.timer || 0) * 0.3) * 0.08;
+      lunge = 10;
+      bob = Math.sin((f.timer || 0) * 0.25) * 6;
+    } else if (f.state === "thrown") {
+      lean = (f.spin || 0) * 0.4;
+      drop = -(f.lift || 0);
+      squashY = 0.92;
+    } else if (f.state === "dizzy") {
+      lean = Math.sin((f.pose || t) * 0.2) * 0.12;
+      bob = Math.sin(t * 0.18) * 4;
+    } else if (f.state === "cinematic") {
+      lean = 0.18;
+      lunge = 18;
+      squashX = 1.08;
+    } else if (f.state === "ko" || (f.health <= 0 && f.state !== "dizzy" && f.state !== "cinematic")) {
       lean = 1.18;
       drop = 18;
     }
@@ -152,8 +174,8 @@
     ctx.ellipse(pose.lunge * 0.3, 6, Math.max(28, width * 0.28), 9, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.translate(pose.lunge, pose.drop - pose.bob);
-    ctx.rotate(pose.lean);
+    ctx.translate(pose.lunge, pose.drop - pose.bob - (f.lift || 0));
+    ctx.rotate(pose.lean + (f.spin || 0) * 0.15);
     ctx.scale(pose.squashX, pose.squashY);
     ctx.drawImage(img, -width * 0.48, -height, width, height);
 
@@ -165,7 +187,7 @@
       ctx.globalAlpha = 1;
     }
 
-    if (f.state === "attack" || f.state === "special") {
+    if (f.state === "attack" || f.state === "special" || f.state === "grab" || f.state === "throwing") {
       const move = f.attack;
       if (move && f.timer >= move.startup && f.timer < move.startup + move.active) {
         ctx.save();
@@ -177,6 +199,28 @@
         ctx.stroke();
         ctx.restore();
       }
+      if (f.state === "grab" || f.state === "throwing") {
+        ctx.strokeStyle = "rgba(255, 220, 140, 0.9)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(28, -height * 0.5, 26, -0.8, 0.9);
+        ctx.stroke();
+      }
+    }
+    if (f.state === "cinematic") {
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = f.char.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(10, -height * 0.55, 40 + (f.timer % 20), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (f.state === "dizzy") {
+      ctx.fillStyle = "#ffd36a";
+      ctx.font = "700 16px Trebuchet MS, sans-serif";
+      ctx.fillText("★", -8 + Math.sin(t * 0.2) * 10, -height - 8);
     }
     if (typeof drawAttackFx === "function") {
       ctx.save();

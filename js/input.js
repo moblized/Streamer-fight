@@ -11,6 +11,7 @@
     "KeyK",
     "KeyL",
     "KeyH",
+    "KeyG",
     "ShiftLeft",
     "ArrowLeft",
     "ArrowRight",
@@ -20,10 +21,12 @@
     "Numpad2",
     "Numpad3",
     "Numpad4",
+    "Numpad5",
     "KeyU",
     "KeyI",
     "KeyO",
     "KeyP",
+    "KeyY",
     "Digit1",
     "Digit2",
     "Enter",
@@ -62,6 +65,7 @@
       light: wasPressed("KeyJ"),
       heavy: wasPressed("KeyK"),
       special: wasPressed("KeyH"),
+      grab: wasPressed("KeyG"),
       block: isDown("KeyL") || isDown("ShiftLeft"),
     };
   }
@@ -75,6 +79,7 @@
       light: wasPressed("Numpad1") || wasPressed("KeyU"),
       heavy: wasPressed("Numpad2") || wasPressed("KeyI"),
       special: wasPressed("Numpad4") || wasPressed("KeyP"),
+      grab: wasPressed("Numpad5") || wasPressed("KeyY"),
       block: isDown("Numpad3") || isDown("KeyO"),
     };
   }
@@ -94,6 +99,7 @@
         light: false,
         heavy: false,
         special: false,
+        grab: false,
         block: false,
       };
     },

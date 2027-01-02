@@ -34,6 +34,11 @@
     sparks: [],
     shake: 0,
     banner: "",
+    finish: 0,
+    finishWho: null,
+    cinematic: null,
+    cam: { zoom: 1, x: 640, y: 400 },
+    comboFlash: 0,
   };
 
   function startFight() {
@@ -49,8 +54,110 @@
     state.winner = null;
     state.sparks = [];
     state.banner = "ROUND 1";
+    state.finish = 0;
+    state.finishWho = null;
+    state.cinematic = null;
+    state.cam = { zoom: 1, x: 640, y: 400 };
+    state.comboFlash = 0;
     state.screen = "fight";
     Audio.confirm();
+  }
+
+  function livingWinner() {
+    if (state.p1.health <= 0 && state.p2.health <= 0) return "draw";
+    if (state.p2.health <= 0) return "p1";
+    if (state.p1.health <= 0) return "p2";
+    if (state.p1.health === state.p2.health) return "draw";
+    return state.p1.health > state.p2.health ? "p1" : "p2";
+  }
+
+  function endRound(banner) {
+    state.roundOver = true;
+    state.finish = 0;
+    state.winner = livingWinner();
+    state.banner =
+      banner ||
+      (state.winner === "draw"
+        ? "DRAW"
+        : state.winner === "p1"
+          ? `${state.p1.char.name} WINS`
+          : `${state.p2.char.name} WINS`);
+    setTimeout(() => {
+      if (state.screen === "fight") state.screen = "result";
+    }, 1400);
+  }
+
+  function startCinematic(kind, attacker, victim) {
+    const move = kind === "brutality" ? attacker.char.brutality : attacker.char.fatality;
+    state.cinematic = {
+      kind,
+      attacker,
+      victim,
+      timer: 0,
+      duration: kind === "brutality" ? 150 : 210,
+      name: move && move.name ? move.name : kind.toUpperCase(),
+    };
+    attacker.state = "cinematic";
+    attacker.timer = 0;
+    victim.state = "cinematic";
+    victim.timer = 0;
+    state.finish = 0;
+    state.banner = kind === "brutality" ? "BRUTALITY" : "FATALITY";
+    state.cam.zoom = 1.18;
+    if (kind === "brutality") Audio.brutality();
+    else Audio.fatality();
+    Fighter.world.flash = 16;
+    Fighter.spawnFx(victim.x, victim.y - 110, attacker.char.color, 22, 10);
+  }
+
+  function updateCinematic() {
+    const cine = state.cinematic;
+    if (!cine) return;
+    cine.timer += 1;
+    cine.attacker.timer = cine.timer;
+    cine.victim.timer = cine.timer;
+    cine.attacker.state = "cinematic";
+    cine.victim.state = "cinematic";
+    const mid = (cine.attacker.x + cine.victim.x) / 2;
+    state.cam.x += (mid - state.cam.x) * 0.12;
+    state.cam.y += (430 - state.cam.y) * 0.12;
+    state.cam.zoom += ((cine.kind === "fatality" ? 1.42 : 1.28) - state.cam.zoom) * 0.08;
+    if (cine.timer % 8 === 0) {
+      Fighter.spawnFx(
+        cine.victim.x + (Math.random() - 0.5) * 30,
+        cine.victim.y - 80 - Math.random() * 50,
+        cine.kind === "fatality" ? "#ff3355" : cine.attacker.char.color,
+        8,
+        9
+      );
+    }
+    if (cine.timer === 70) {
+      cine.victim.health = 0;
+      state.shake = 16;
+      Fighter.world.flash = 12;
+    }
+    if (cine.timer >= cine.duration) {
+      cine.victim.state = "ko";
+      cine.attacker.state = "idle";
+      const label = cine.kind === "brutality" ? "BRUTALITY" : "FATALITY";
+      const who = cine.attacker.char.name;
+      state.cinematic = null;
+      state.cam.zoom = 1;
+      endRound(`${who}  ·  ${label}`);
+    }
+  }
+
+  function enterFinish(attacker, victim) {
+    if (Fighter.brutalityReady(attacker, victim)) {
+      startCinematic("brutality", attacker, victim);
+      return;
+    }
+    state.finish = 480;
+    state.finishWho = attacker.slot;
+    state.banner = "FINISH THEM";
+    victim.state = "dizzy";
+    victim.dizzy = 999;
+    Audio.finish();
   }
 
   function cardAt(index) {
@@ -165,43 +272,76 @@
 
     if (Fighter.world.hitstop > 0) {
       Fighter.world.hitstop -= 1;
+      if (state.p1 && state.p2) {
+        const p1In = Input.p1();
+        const p2In = state.mode === "cpu" ? Input.empty() : Input.p2();
+        Fighter.bufferInput(state.p1, p1In);
+        Fighter.bufferInput(state.p2, p2In);
+      }
       return;
     }
 
-    if (!state.roundOver) {
-      state.timer -= 1 / 60;
+    if (state.cinematic) {
+      updateCinematic();
+      Fighter.updateWorld(state.p1, state.p2);
+    } else if (!state.roundOver) {
+      if (state.finish <= 0) state.timer -= 1 / 60;
       const p1In = Input.p1();
-      const p2In = state.mode === "cpu" ? AI.think(state.brain, state.p2, state.p1) : Input.p2();
+      const p2In = state.mode === "cpu" ? AI.think(state.brain, state.p2, state.p1, state) : Input.p2();
       const p1Hp = state.p1.health;
       const p2Hp = state.p2.health;
       Fighter.updateFighter(state.p1, p1In, state.p2);
       Fighter.updateFighter(state.p2, p2In, state.p1);
       Fighter.separate(state.p1, state.p2);
-      Fighter.resolveHits(state.p1, state.p2);
+      if (state.finish <= 0) Fighter.resolveHits(state.p1, state.p2);
       Fighter.updateWorld(state.p1, state.p2);
       if (state.p1.health < p1Hp) {
         spawnSparks(state.p1.x, state.p1.y - 100, "#ffd36a");
         state.shake = 7 + Math.min(8, p1Hp - state.p1.health);
+        state.comboFlash = 40;
       }
       if (state.p2.health < p2Hp) {
         spawnSparks(state.p2.x, state.p2.y - 100, "#ffd36a");
         state.shake = 7 + Math.min(8, p2Hp - state.p2.health);
+        state.comboFlash = 40;
       }
+      const comboNow = Math.max(state.p1.combo || 0, state.p2.combo || 0);
+      if (comboNow >= 2) {
+        state.cam.zoom += (1.04 - state.cam.zoom) * 0.12;
+      } else {
+        state.cam.zoom += (1 - state.cam.zoom) * 0.08;
+      }
+      const mid = (state.p1.x + state.p2.x) / 2;
+      state.cam.x += (mid - state.cam.x) * 0.08;
+      state.cam.y += (410 - state.cam.y) * 0.08;
 
-      if (state.p1.health <= 0 || state.p2.health <= 0 || state.timer <= 0) {
-        state.roundOver = true;
-        if (state.p1.health === state.p2.health) state.winner = "draw";
-        else if (state.p1.health > state.p2.health) state.winner = "p1";
-        else state.winner = "p2";
-        state.banner =
-          state.winner === "draw"
-            ? "DRAW"
-            : state.winner === "p1"
-              ? `${state.p1.char.name} WINS`
-              : `${state.p2.char.name} WINS`;
-        setTimeout(() => {
-          if (state.screen === "fight") state.screen = "result";
-        }, 1400);
+      if (state.finish > 0) {
+        state.finish -= 1;
+        const attacker = state.finishWho === 1 ? state.p1 : state.p2;
+        const victim = state.finishWho === 1 ? state.p2 : state.p1;
+        state.banner = "FINISH THEM";
+        if (Fighter.matchesFatality(attacker)) {
+          startCinematic("fatality", attacker, victim);
+        } else if (state.finish <= 0) {
+          victim.state = "ko";
+          endRound();
+        }
+      } else if (
+        (state.p1.health <= 0 || state.p2.health <= 0) &&
+        state.p1.state !== "throwing" &&
+        state.p1.state !== "thrown" &&
+        state.p2.state !== "throwing" &&
+        state.p2.state !== "thrown"
+      ) {
+        if (state.p1.health <= 0 && state.p2.health <= 0) {
+          endRound("DRAW");
+        } else if (state.p2.health <= 0) {
+          enterFinish(state.p1, state.p2);
+        } else {
+          enterFinish(state.p2, state.p1);
+        }
+      } else if (state.timer <= 0) {
+        endRound();
       }
     } else {
       Fighter.updateFighter(state.p1, Input.empty(), state.p2);
@@ -301,9 +441,10 @@
     ctx.font = "15px Trebuchet MS, sans-serif";
     wrapText(ctx, focus.bio, 44, 574, 820, 20);
     ctx.fillStyle = "#c8b8a8";
-    ctx.fillText(`Style: ${focus.style}    Ability: ${focus.ability}`, 44, 636);
-    ctx.fillText(`Light: ${focus.light.name}    Heavy: ${focus.heavy.name}    Special: ${focus.special.name}`, 44, 658);
-    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 44, 680);
+    ctx.fillText(`Style: ${focus.style}    Ability: ${focus.ability}    Combo: ${focus.comboName}`, 44, 628);
+    ctx.fillText(`Grab: ${focus.grab.name} → ${focus.throwName}    Fatality: ${focus.fatality.name}    Brutality: ${focus.brutality.name}`, 44, 650);
+    ctx.fillText(`Fatality input: ${focus.fatality.hint}    Brutality: ${focus.brutality.hint}`, 44, 672);
+    ctx.fillText(`HP ${focus.hp}   Speed ${focus.speed.toFixed(2)}   Jump ${focus.jump.toFixed(1)}`, 44, 692);
 
     ctx.fillStyle = "#0b0910";
     ctx.fillRect(0, 698, 1280, 22);
@@ -348,21 +489,48 @@
     if (state.shake > 0) {
       ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
     }
+    const zoom = state.cam.zoom || 1;
+    if (zoom !== 1) {
+      ctx.translate(640, 400);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-state.cam.x, -state.cam.y);
+    }
     Render.drawArena(ctx, state.t);
     Render.drawWorld(ctx, Fighter.world);
     Render.drawFighter(ctx, state.p1, state.t);
     Render.drawFighter(ctx, state.p2, state.t);
     Render.drawHitSparks(ctx, state.sparks);
+    if (state.cinematic) Render.drawCinematic(ctx, state.cinematic, state.t);
     ctx.restore();
+    if (Fighter.world.flash > 0) {
+      ctx.fillStyle = `rgba(255, 40, 70, ${Math.min(0.45, Fighter.world.flash / 28)})`;
+      ctx.fillRect(0, 0, 1280, 720);
+    }
+    if (state.cinematic && state.cinematic.kind === "fatality") {
+      ctx.fillStyle = "rgba(8, 0, 4, 0.28)";
+      ctx.fillRect(0, 0, 1280, 720);
+    }
     Render.drawHud(ctx, state.p1, state.p2, state.timer, state.mode === "cpu" ? "VS CPU" : "VERSUS");
+    Render.drawCombo(ctx, state.p1, state.p2, state.comboFlash);
 
-    if (state.screen === "fight" && (state.intro > 0 || state.roundOver)) {
+    if (state.screen === "fight" && (state.intro > 0 || state.roundOver || state.finish > 0 || state.cinematic)) {
       ctx.fillStyle = "rgba(7,6,12,0.35)";
-      ctx.fillRect(0, 300, 1280, 90);
-      ctx.fillStyle = "#f4f0ff";
+      ctx.fillRect(0, 300, 1280, state.finish > 0 ? 120 : 90);
+      ctx.fillStyle = state.finish > 0 ? "#ff3355" : "#f4f0ff";
       ctx.font = "700 48px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(state.banner, 640, 360);
+      if (state.finish > 0) {
+        const attacker = state.finishWho === 1 ? state.p1 : state.p2;
+        ctx.fillStyle = "#f4f0ff";
+        ctx.font = "18px Trebuchet MS, sans-serif";
+        ctx.fillText(`${attacker.char.fatality.name}: ${attacker.char.fatality.hint}`, 640, 398);
+      }
+      if (state.cinematic) {
+        ctx.fillStyle = "#ffd36a";
+        ctx.font = "22px Trebuchet MS, sans-serif";
+        ctx.fillText(state.cinematic.name, 640, 400);
+      }
       ctx.textAlign = "left";
     }
   }
@@ -457,6 +625,7 @@
           health: state.p1.health,
           state: state.p1.state,
           cooldown: state.p1.cooldown,
+          combo: state.p1.combo,
         },
         p2: state.p2 && {
           name: state.p2.char.name,
@@ -464,11 +633,40 @@
           y: state.p2.y,
           health: state.p2.health,
           state: state.p2.state,
+          combo: state.p2.combo,
         },
-        roster: ROSTER.map((c) => ({ name: c.name, ability: c.ability, id: c.id })),
+        finish: state.finish,
+        cinematic: state.cinematic && { kind: state.cinematic.kind, name: state.cinematic.name, timer: state.cinematic.timer },
+        roster: ROSTER.map((c) => ({
+          name: c.name,
+          ability: c.ability,
+          id: c.id,
+          grab: c.grab && c.grab.name,
+          throwName: c.throwName,
+          fatality: c.fatality && c.fatality.name,
+          brutality: c.brutality && c.brutality.name,
+          combo: c.comboName,
+        })),
         projectiles: Fighter.world.projectiles.length,
       };
     },
     byId,
+    debugStart(p1Id, p2Id, mode) {
+      state.p1Index = Math.max(0, ROSTER.findIndex((c) => c.id === p1Id));
+      state.p2Index = Math.max(0, ROSTER.findIndex((c) => c.id === p2Id));
+      state.mode = mode || "versus";
+      startFight();
+    },
+    debugHurt(slot, hp) {
+      const f = slot === 2 ? state.p2 : state.p1;
+      if (f) f.health = hp;
+    },
+    debugPlace(x1, x2) {
+      if (state.p1) state.p1.x = x1;
+      if (state.p2) state.p2.x = x2;
+    },
+    debugSkipIntro() {
+      state.intro = 0;
+    },
   };
 })();

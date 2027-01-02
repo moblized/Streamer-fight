@@ -401,6 +401,47 @@
     ctx.textAlign = "left";
   }
 
+  function drawCombo(ctx, p1, p2, flash) {
+    const show = (f, x, align) => {
+      if (!f || (f.combo || 0) < 2) return;
+      ctx.fillStyle = flash > 0 ? "#ffd36a" : "#f4f0ff";
+      ctx.font = "700 28px Trebuchet MS, sans-serif";
+      ctx.textAlign = align;
+      ctx.fillText(`${f.combo} HIT`, x, 128);
+      ctx.font = "13px Trebuchet MS, sans-serif";
+      ctx.fillStyle = f.char.color;
+      ctx.fillText(f.char.comboName || "COMBO", x, 148);
+      ctx.textAlign = "left";
+    };
+    show(p1, 48, "left");
+    show(p2, 1232, "right");
+  }
+
+  function drawCinematic(ctx, cine, t) {
+    if (!cine) return;
+    const v = cine.victim;
+    const a = cine.attacker;
+    ctx.save();
+    ctx.globalAlpha = 0.55;
+    ctx.strokeStyle = cine.kind === "fatality" ? "#ff3355" : a.char.color;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(v.x, v.y - 110, 30 + (cine.timer % 24) * 3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    if (cine.kind === "fatality") {
+      ctx.fillStyle = `rgba(180, 10, 30, ${0.12 + Math.sin(t * 0.2) * 0.05})`;
+      ctx.fillRect(0, 0, 1280, 720);
+    }
+    for (let i = 0; i < 10; i++) {
+      const ang = t * 0.08 + i;
+      ctx.fillStyle = i % 2 ? a.char.color : "#ffd36a";
+      ctx.beginPath();
+      ctx.arc(v.x + Math.cos(ang) * (40 + i * 4), v.y - 90 + Math.sin(ang * 1.3) * 28, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function pose(f, t) {
     const walk = f.state === "walk" ? Math.sin(f.pose || t * 0.28) : 0;
     const idle = Math.sin(t * 0.08) * 1.5;
@@ -455,13 +496,18 @@
       armF = 0.75;
       armB = 0.9;
       elbowF = 0.35;
-    } else if (f.state === "attack" || f.state === "special") {
+    } else if (f.state === "attack" || f.state === "special" || f.state === "grab" || f.state === "throwing") {
       const move = f.attack;
-      if (f.timer < move.startup) {
+      if (f.state === "grab" || f.state === "throwing") {
+        armF = -1.4;
+        armB = -1.1;
+        elbowF = 0.4;
+        lean = 0.16;
+      } else if (move && f.timer < move.startup) {
         armF = 0.95;
         elbowF = 1.25;
         lean = -0.14;
-      } else if (f.timer < move.startup + move.active) {
+      } else if (move && f.timer < move.startup + move.active) {
         armF = -1.62;
         elbowF = 0.08;
         lean = 0.2;
@@ -470,6 +516,16 @@
         armF = -0.58;
         elbowF = 0.52;
       }
+    } else if (f.state === "thrown") {
+      lean = 0.8;
+      armF = 0.9;
+      armB = 1.0;
+    } else if (f.state === "dizzy") {
+      lean = Math.sin((f.pose || 0) * 0.2) * 0.1;
+      head = 0.2;
+    } else if (f.state === "cinematic") {
+      armF = -1.7;
+      lean = 0.22;
     } else if (f.state === "ko") {
       lean = 1.15;
     }
@@ -488,12 +544,12 @@
     if (f.char.id === "cobalt") ctx.globalAlpha = 0.84;
     if (f.invuln > 0) ctx.globalAlpha = 0.45;
     if (f.hitFlash > 0 && Math.floor(f.hitFlash / 2) % 2 === 0) ctx.globalAlpha = 0.55;
-    if (f.state === "ko" || f.health <= 0) {
+    if (f.state === "ko") {
       ctx.rotate(1.2);
       ctx.translate(10, 18);
     } else {
       ctx.rotate(p.lean);
-      ctx.translate(0, p.idle * 0.3 + p.crouch);
+      ctx.translate(0, p.idle * 0.3 + p.crouch - (f.lift || 0));
     }
 
     ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -1473,6 +1529,14 @@
       ctx.fill();
       ctx.globalAlpha = 1;
     }
+    for (const p of world.fx || []) {
+      ctx.globalAlpha = Math.max(0, p.life / 24);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     for (const p of world.projectiles) drawProjectile(ctx, p);
     for (const trap of world.traps) {
       ctx.fillStyle = "rgba(244, 240, 224, 0.88)";
@@ -1553,6 +1617,8 @@
   global.StreamerFightRender = {
     drawArena,
     drawHud,
+    drawCombo,
+    drawCinematic,
     drawFighter,
     drawPortrait,
     drawPreview,
