@@ -17,6 +17,8 @@
   const CARD_GAP_X = 8;
   const CARD_GAP_Y = 8;
 
+  const perf = { frames: 0, total: 0, max: 0, last: 0, samples: [] };
+
   const state = {
     screen: "title",
     mode: "cpu",
@@ -33,11 +35,13 @@
     winner: null,
     sparks: [],
     shake: 0,
+    paused: false,
     banner: "",
     finish: 0,
     finishWho: null,
     cinematic: null,
     cam: { zoom: 1, x: 640, y: 400 },
+    camLock: false,
     comboFlash: 0,
   };
 
@@ -49,6 +53,8 @@
     state.p2 = Fighter.createFighter(c2, 920, -1, 2);
     state.brain = AI.createBrain();
     state.intro = 110;
+    state.paused = false;
+    state.camLock = false;
     state.timer = 99;
     state.roundOver = false;
     state.winner = null;
@@ -88,11 +94,9 @@
   }
 
   function cinematicGap(attacker, victim) {
-    const Art = window.StreamerFightArt;
-    if (Art && Art.pairGap && Render.LOOKS) {
-      return Math.max(280, Art.pairGap(attacker, victim, Render.LOOKS[attacker.char.id], Render.LOOKS[victim.char.id]));
-    }
-    return 300;
+    const Rig = window.StreamerFightRig;
+    if (Rig && Rig.pairGap) return Math.max(240, Rig.pairGap(attacker, victim));
+    return 280;
   }
 
   function startCinematic(kind, attacker, victim) {
@@ -352,15 +356,17 @@
         state.shake = 7 + Math.min(8, p2Hp - state.p2.health);
         state.comboFlash = 40;
       }
-      const comboNow = Math.max(state.p1.combo || 0, state.p2.combo || 0);
-      if (comboNow >= 2) {
-        state.cam.zoom += (1.04 - state.cam.zoom) * 0.12;
-      } else {
-        state.cam.zoom += (1 - state.cam.zoom) * 0.08;
+      if (!state.camLock) {
+        const comboNow = Math.max(state.p1.combo || 0, state.p2.combo || 0);
+        if (comboNow >= 2) {
+          state.cam.zoom += (1.04 - state.cam.zoom) * 0.12;
+        } else {
+          state.cam.zoom += (1 - state.cam.zoom) * 0.08;
+        }
+        const mid = (state.p1.x + state.p2.x) / 2;
+        state.cam.x += (mid - state.cam.x) * 0.08;
+        state.cam.y += (410 - state.cam.y) * 0.08;
       }
-      const mid = (state.p1.x + state.p2.x) / 2;
-      state.cam.x += (mid - state.cam.x) * 0.08;
-      state.cam.y += (410 - state.cam.y) * 0.08;
 
       if (state.finish > 0) {
         state.finish -= 1;
@@ -628,11 +634,12 @@
     ctx.fillText("LOADING THE NEST", 640, 350);
     ctx.fillStyle = "#c8b8a8";
     ctx.font = "16px Trebuchet MS, sans-serif";
-    ctx.fillText("Illustrated fighters and arena", 640, 386);
+    ctx.fillText("Low-poly fighters and arena", 640, 386);
     ctx.textAlign = "left";
   }
 
   function frame() {
+    const t0 = performance.now();
     if (!Render.artReady()) {
       drawLoading();
       requestAnimationFrame(frame);
@@ -641,7 +648,7 @@
     state.t += 1;
     Audio.unlock();
     handleMenus();
-    if (state.screen === "fight") updateFight();
+    if (state.screen === "fight" && !state.paused) updateFight();
 
     if (state.screen === "title") drawTitle();
     else if (state.screen === "select") drawSelect();
@@ -649,6 +656,13 @@
     else drawResult();
 
     Input.endFrame();
+    const dt = performance.now() - t0;
+    perf.last = dt;
+    perf.frames += 1;
+    perf.total += dt;
+    if (dt > perf.max) perf.max = dt;
+    perf.samples.push(dt);
+    if (perf.samples.length > 240) perf.samples.shift();
     requestAnimationFrame(frame);
   }
 
@@ -701,6 +715,10 @@
           throwTilt: state.p1.throwTilt,
           dismembered: !!state.p1.dismembered,
           dismemberT: state.p1.dismemberT || 0,
+          facing: state.p1.facing,
+          timer: state.p1.timer,
+          gripOn: !!state.p1.gripOn,
+          gripClose: state.p1.gripClose || 0,
         },
         p2: state.p2 && {
           name: state.p2.char.name,
@@ -714,6 +732,10 @@
           throwTilt: state.p2.throwTilt,
           dismembered: !!state.p2.dismembered,
           dismemberT: state.p2.dismemberT || 0,
+          facing: state.p2.facing,
+          timer: state.p2.timer,
+          gripOn: !!state.p2.gripOn,
+          gripClose: state.p2.gripClose || 0,
         },
         finish: state.finish,
         cinematic: state.cinematic && { kind: state.cinematic.kind, name: state.cinematic.name, timer: state.cinematic.timer },
@@ -747,6 +769,44 @@
     },
     debugSkipIntro() {
       state.intro = 0;
+    },
+    debugPause(on) {
+      state.paused = !!on;
+    },
+    debugCam(zoom, x, y) {
+      state.camLock = zoom != null;
+      state.cam.zoom = zoom || 1;
+      state.cam.x = x == null ? 640 : x;
+      state.cam.y = y == null ? 400 : y;
+    },
+    debugGrab(slot) {
+      const attacker = slot === 2 ? state.p2 : state.p1;
+      const defender = slot === 2 ? state.p1 : state.p2;
+      if (!attacker || !defender) return false;
+      state.intro = 0;
+      attacker.facing = defender.x >= attacker.x ? 1 : -1;
+      defender.facing = -attacker.facing;
+      Fighter.startMove(attacker, attacker.char.grab, "grab");
+      return true;
+    },
+    debugPerf() {
+      const samples = perf.samples.slice().sort((a, b) => a - b);
+      const pct = (p) => (samples.length ? samples[Math.min(samples.length - 1, Math.floor(samples.length * p))] : 0);
+      return {
+        frames: perf.frames,
+        lastMs: perf.last,
+        avgMs: perf.frames ? perf.total / perf.frames : 0,
+        maxMs: perf.max,
+        p95Ms: pct(0.95),
+        windowAvgMs: samples.length ? samples.reduce((a, b) => a + b, 0) / samples.length : 0,
+      };
+    },
+    debugResetPerf() {
+      perf.frames = 0;
+      perf.total = 0;
+      perf.max = 0;
+      perf.last = 0;
+      perf.samples = [];
     },
   };
 })();

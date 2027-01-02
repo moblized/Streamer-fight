@@ -536,13 +536,21 @@
   }
 
   function drawDetachedLimb(ctx, f, t) {
-    const Art = global.StreamerFightArt;
-    if (!Art || !Art.ready() || !Art.drawDetachedLimb) return;
-    Art.drawDetachedLimb(ctx, f, t, lookOf(f.char));
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.drawDetachedLimb) Rig.drawDetachedLimb(ctx, f, t);
   }
 
   function drawFighter(ctx, f, t) {
     const look = lookOf(f.char);
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.drawFighter(ctx, f, t)) {
+      ctx.save();
+      ctx.translate(f.x, f.y - (f.state === "thrown" ? f.lift || 0 : 0));
+      ctx.scale(f.facing, 1);
+      drawAttackFx(ctx, f);
+      ctx.restore();
+      return;
+    }
     const Art = global.StreamerFightArt;
     if (Art && Art.ready() && Art.drawFighter(ctx, f, t, look, drawAttackFx)) return;
     const p = pose(f, t);
@@ -1469,6 +1477,8 @@
   }
 
   function drawPortrait(ctx, char, x, y, w, h, selected) {
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.drawPortrait(ctx, char, x, y, w, h, selected, roundRect)) return;
     const Art = global.StreamerFightArt;
     if (Art && Art.ready() && Art.drawPortrait(ctx, char, x, y, w, h, selected, roundRect)) return;
     ctx.fillStyle = selected ? "#322838" : "#1c1822";
@@ -1520,6 +1530,8 @@
   }
 
   function drawPreview(ctx, char, x, y, scale, t) {
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.drawPreview(ctx, char, x, y, scale, t)) return;
     const Art = global.StreamerFightArt;
     if (Art && Art.ready() && Art.drawPreview(ctx, char, x, y, scale)) return;
     ctx.save();

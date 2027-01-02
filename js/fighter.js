@@ -84,6 +84,11 @@
       usedRewind: false,
       lastMove: "",
       cinematic: 0,
+      gripOn: false,
+      gripClose: 0,
+      gripReach: 0,
+      gripX: 0,
+      gripY: 0,
     };
   }
 
@@ -324,6 +329,7 @@
     defender.facing = -attacker.facing;
     attacker.spin = 0;
     placeThrown(attacker, defender, holdGap(attacker, defender));
+    syncGrip(attacker, defender, 1, 1);
     global.StreamerFightAudio.throwMove();
     spawnFx(defender.x, defender.y - 90, attacker.char.color, 10, 6);
   }
@@ -472,25 +478,30 @@
   }
 
   function throwGap(f, opponent) {
-    const Art = global.StreamerFightArt;
-    const Render = global.StreamerFightRender;
-    if (Art && Art.pairGap && Render && Render.LOOKS) {
-      return Art.pairGap(f, opponent, Render.LOOKS[f.char.id], Render.LOOKS[opponent.char.id]);
-    }
-    return 240;
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.pairGap) return Rig.pairGap(f, opponent);
+    return 220;
   }
 
   function holdGap(f, opponent) {
-    const Art = global.StreamerFightArt;
-    const Render = global.StreamerFightRender;
-    if (Art && Art.holdGap && Render && Render.LOOKS) {
-      return Art.holdGap(f, opponent, Render.LOOKS[f.char.id], Render.LOOKS[opponent.char.id]);
-    }
-    return 160;
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.holdGap) return Rig.holdGap(f, opponent);
+    return 118;
+  }
+
+  function syncGrip(grabber, victim, close, reach) {
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.setGrip) Rig.setGrip(grabber, victim, close, reach);
+  }
+
+  function dropGrip(f) {
+    const Rig = global.StreamerFightRig;
+    if (Rig && Rig.clearGrip) Rig.clearGrip(f);
+    else if (f) f.gripOn = false;
   }
 
   function grabReach(f, opponent) {
-    return Math.max(GRAB_RANGE + 8, holdGap(f, opponent) + 24);
+    return Math.max(GRAB_RANGE + 8, holdGap(f, opponent) + 36);
   }
 
   function spaceGrab(attacker, defender) {
@@ -503,6 +514,9 @@
     defender.facing = -attacker.facing;
     defender.lift = 0;
     defender.throwTilt = 0;
+    const move = attacker.attack;
+    const u = move ? Math.min(1, attacker.timer / Math.max(1, move.startup + 1)) : 1;
+    syncGrip(attacker, defender, 0.2 + u * 0.45, 0.35 + u * 0.65);
   }
 
   function placeThrown(f, opponent, dist) {
@@ -525,21 +539,28 @@
         opponent.y = GROUND;
         opponent.facing = -f.facing;
         opponent.spin = 0;
+        opponent.throwTilt = 0;
         const gap = holdGap(f, opponent);
         if (t < 16) {
-          placeThrown(f, opponent, gap);
+          const resist = Math.sin(t * 0.85) * 5;
+          placeThrown(f, opponent, gap + resist);
           opponent.lift = 0;
-          opponent.throwTilt = 0;
+          syncGrip(f, opponent, 1, 1);
+        } else if (t < 28) {
+          const p = (t - 16) / 12;
+          placeThrown(f, opponent, gap + p * 10);
+          opponent.lift = 10 + Math.sin(p * Math.PI) * 42;
+          syncGrip(f, opponent, 1, 1);
         } else if (t < 34) {
-          const p = (t - 16) / 18;
-          placeThrown(f, opponent, gap + 28 + p * 196);
-          opponent.lift = 36 + Math.sin(p * Math.PI) * 124;
-          opponent.throwTilt = -f.facing * 0.38 * Math.sin(p * Math.PI);
+          const p = (t - 28) / 6;
+          placeThrown(f, opponent, gap + 16 + p * 150);
+          opponent.lift = 28 + Math.sin(p * Math.PI) * 36;
+          syncGrip(f, opponent, Math.max(0, 1 - p), 1);
         } else {
-          const p = Math.min(1, (t - 34) / 10);
-          placeThrown(f, opponent, gap + 224);
-          opponent.lift = Math.max(0, 16 * (1 - p));
-          opponent.throwTilt = 0;
+          const p = Math.min(1, (t - 34) / 8);
+          placeThrown(f, opponent, gap + 166 + p * 36);
+          opponent.lift = Math.max(0, 22 * (1 - p));
+          dropGrip(f);
         }
       }
       if (t === 34 && opponent) applyThrowDamage(f, opponent);
@@ -547,6 +568,7 @@
         f.state = "idle";
         f.attack = null;
         f.throwPartner = null;
+        dropGrip(f);
         if (opponent) {
           opponent.lift = 0;
           opponent.spin = 0;
@@ -559,7 +581,7 @@
             opponent.state = "hitstun";
             opponent.timer = 18;
             opponent.vx = f.facing * ((f.char.throwKnock || 12) / opponent.char.weight);
-            opponent.vy = -6.5;
+            opponent.vy = -3.2;
             opponent.onGround = false;
           }
         }
@@ -697,6 +719,7 @@
         f.attack = null;
         f.attackKind = null;
         f.stringStep = 0;
+        dropGrip(f);
       }
       return;
     }
