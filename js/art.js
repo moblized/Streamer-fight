@@ -23,13 +23,18 @@
       pose: "attack",
       mode: "poly",
       poly: [
-        [0.54, 0.24],
-        [0.66, 0.22],
-        [0.74, 0.28],
-        [0.76, 0.36],
-        [0.70, 0.42],
-        [0.58, 0.40],
-        [0.52, 0.32],
+        [0.47, 0.195],
+        [0.56, 0.165],
+        [0.68, 0.185],
+        [0.80, 0.22],
+        [0.90, 0.25],
+        [0.955, 0.30],
+        [0.95, 0.37],
+        [0.88, 0.415],
+        [0.76, 0.42],
+        [0.64, 0.40],
+        [0.54, 0.345],
+        [0.465, 0.275],
       ],
     },
     ruckus: {
@@ -115,7 +120,23 @@
     },
     kite: { kind: "leg", box: [0.02, 0.72, 0.38, 0.28], seed: [0.18, 0.96], rad: 130 },
     nox: { kind: "arm", box: [0.70, 0.16, 0.30, 0.32], seed: [0.91, 0.28], rad: 86 },
-    vera: { kind: "leg", box: [0.00, 0.70, 0.34, 0.30], seed: [0.14, 0.92], rad: 140 },
+    vera: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.17, 0.60],
+        [0.40, 0.60],
+        [0.43, 0.70],
+        [0.40, 0.82],
+        [0.36, 0.91],
+        [0.40, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.90],
+        [0.05, 0.78],
+        [0.12, 0.68],
+      ],
+      clearFloor: [0.00, 0.92, 0.52, 0.08],
+    },
     dredge: { kind: "leg", box: [0.00, 0.68, 0.36, 0.32], seed: [0.16, 0.94], rad: 140 },
     solstice: {
       kind: "arm",
@@ -204,6 +225,56 @@
     const spec = LIMBS[id];
     if (spec && spec.pose === "attack" && images.attack[id]) return images.attack[id];
     return images.idle[id] || images.attack[id] || null;
+  }
+
+  function keepConnectedBody(data, W, H) {
+    const alphaAt = (x, y) => data[(y * W + x) * 4 + 3];
+    let sx = Math.round(W * 0.5);
+    let sy = Math.round(H * 0.42);
+    if (alphaAt(sx, sy) <= 18) {
+      let best = null;
+      let bestD = 1e9;
+      for (let y = 0; y < H; y++) {
+        for (let x = 0; x < W; x++) {
+          if (alphaAt(x, y) <= 18) continue;
+          const d = (x - sx) * (x - sx) + (y - sy) * (y - sy);
+          if (d < bestD) {
+            bestD = d;
+            best = [x, y];
+          }
+        }
+      }
+      if (!best) return;
+      sx = best[0];
+      sy = best[1];
+    }
+    const keep = new Uint8Array(W * H);
+    const stack = [sx, sy];
+    keep[sy * W + sx] = 1;
+    while (stack.length) {
+      const y = stack.pop();
+      const x = stack.pop();
+      const neigh = [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ];
+      for (let n = 0; n < neigh.length; n++) {
+        const nx = x + neigh[n][0];
+        const ny = y + neigh[n][1];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const mi = ny * W + nx;
+        if (keep[mi] || alphaAt(nx, ny) <= 18) continue;
+        keep[mi] = 1;
+        stack.push(nx, ny);
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!keep[y * W + x]) data[(y * W + x) * 4 + 3] = 0;
+      }
+    }
   }
 
   function tornFor(id, img) {
@@ -308,6 +379,24 @@
         bodyData.data[(y * W + x) * 4 + 3] = 0;
       }
     }
+    if (spec.clearFloor) {
+      const fx0 = Math.max(0, Math.floor(spec.clearFloor[0] * W));
+      const fy0 = Math.max(0, Math.floor(spec.clearFloor[1] * H));
+      const fx1 = Math.min(W, Math.ceil((spec.clearFloor[0] + spec.clearFloor[2]) * W));
+      const fy1 = Math.min(H, Math.ceil((spec.clearFloor[1] + spec.clearFloor[3]) * H));
+      for (let y = fy0; y < fy1; y++) {
+        for (let x = fx0; x < fx1; x++) {
+          const i = (y * W + x) * 4;
+          if (bodyData.data[i + 3] <= 18) continue;
+          const r = bodyData.data[i];
+          const g = bodyData.data[i + 1];
+          const b = bodyData.data[i + 2];
+          const gray = Math.abs(r - g) < 22 && Math.abs(g - b) < 22 && r > 60 && r < 200;
+          if (gray) bodyData.data[i + 3] = 0;
+        }
+      }
+    }
+    keepConnectedBody(bodyData.data, W, H);
     const body = document.createElement("canvas");
     body.width = W;
     body.height = H;
@@ -431,7 +520,7 @@
       lunge = 8;
       bob = Math.sin((f.timer || 0) * 0.25) * 3;
     } else if (f.state === "thrown") {
-      lean = Math.max(-0.16, Math.min(0.16, f.throwTilt || 0));
+      lean = Math.max(-0.82, Math.min(0.82, f.throwTilt || 0));
       drop = -(f.lift || 0);
     } else if (f.state === "dizzy") {
       lean = Math.sin((f.pose || t) * 0.2) * 0.12;

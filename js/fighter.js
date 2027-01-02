@@ -479,19 +479,19 @@
         opponent.facing = -f.facing;
         opponent.spin = 0;
         if (t < 16) {
-          opponent.x = f.x + f.facing * 76;
-          opponent.lift = Math.min(86, t * 6.2);
-          opponent.throwTilt = 0;
+          opponent.x = f.x + f.facing * 124;
+          opponent.lift = Math.min(42, t * 2.8);
+          opponent.throwTilt = 0.08;
         } else if (t < 32) {
           const p = (t - 16) / 16;
-          opponent.x = f.x + f.facing * (76 + p * 168);
-          opponent.lift = 86 + Math.sin(p * Math.PI) * 52;
-          opponent.throwTilt = 0.12 * Math.sin(p * Math.PI);
+          opponent.x = f.x + f.facing * (124 + p * 156);
+          opponent.lift = 42 + Math.sin(p * Math.PI) * 78;
+          opponent.throwTilt = 0.42 + 0.38 * Math.sin(p * Math.PI);
         } else {
           const p = Math.min(1, (t - 32) / 10);
-          opponent.x = f.x + f.facing * 250;
-          opponent.lift = Math.max(0, 32 * (1 - p));
-          opponent.throwTilt = 0.05 * (1 - p);
+          opponent.x = f.x + f.facing * 286;
+          opponent.lift = Math.max(0, 28 * (1 - p));
+          opponent.throwTilt = 0.48 * (1 - p);
         }
         clampStage(opponent);
       }
