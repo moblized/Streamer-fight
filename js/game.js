@@ -99,11 +99,29 @@
     };
     attacker.state = "cinematic";
     attacker.timer = 0;
+    attacker.cinematicRole = "attacker";
+    attacker.lift = 0;
+    attacker.spin = 0;
+    attacker.throwTilt = 0;
     victim.state = "cinematic";
     victim.timer = 0;
+    victim.cinematicRole = "victim";
+    victim.lift = 0;
+    victim.spin = 0;
+    victim.throwTilt = 0;
+    victim.dismembered = false;
+    victim.dismemberT = 0;
+    attacker.dismembered = false;
+    attacker.dismemberT = 0;
+    const dir = attacker.x <= victim.x ? 1 : -1;
+    const mid = (attacker.x + victim.x) / 2;
+    attacker.facing = dir;
+    victim.facing = -dir;
+    attacker.x = mid - dir * 148;
+    victim.x = mid + dir * 148;
     state.finish = 0;
     state.banner = kind === "brutality" ? "BRUTALITY" : "FATALITY";
-    state.cam.zoom = 1.18;
+    state.cam.zoom = 1.08;
     if (kind === "brutality") Audio.brutality();
     else Audio.fatality();
     Fighter.world.flash = 16;
@@ -118,11 +136,22 @@
     cine.victim.timer = cine.timer;
     cine.attacker.state = "cinematic";
     cine.victim.state = "cinematic";
+    cine.attacker.cinematicRole = "attacker";
+    cine.victim.cinematicRole = "victim";
+    cine.attacker.lift = 0;
+    cine.victim.lift = 0;
+    cine.attacker.spin = 0;
+    cine.victim.spin = 0;
+    const dir = cine.attacker.facing >= 0 ? 1 : -1;
     const mid = (cine.attacker.x + cine.victim.x) / 2;
+    cine.attacker.x = Math.max(180, Math.min(1100, mid - dir * 148));
+    cine.victim.x = Math.max(180, Math.min(1100, mid + dir * 148));
+    cine.attacker.y = 560;
+    cine.victim.y = 560;
     state.cam.x += (mid - state.cam.x) * 0.12;
     state.cam.y += (430 - state.cam.y) * 0.12;
-    state.cam.zoom += ((cine.kind === "fatality" ? 1.42 : 1.28) - state.cam.zoom) * 0.08;
-    if (cine.timer % 8 === 0) {
+    state.cam.zoom += ((cine.kind === "fatality" ? 1.14 : 1.1) - state.cam.zoom) * 0.08;
+    if (cine.timer % 8 === 0 && !cine.victim.dismembered) {
       Fighter.spawnFx(
         cine.victim.x + (Math.random() - 0.5) * 30,
         cine.victim.y - 80 - Math.random() * 50,
@@ -135,10 +164,18 @@
       cine.victim.health = 0;
       state.shake = 16;
       Fighter.world.flash = 12;
+      if (cine.kind === "fatality") {
+        cine.victim.dismembered = true;
+        cine.victim.dismemberT = 0;
+        Fighter.spawnFx(cine.victim.x, cine.victim.y - 120, "#c41830", 18, 11);
+      }
     }
+    if (cine.victim.dismembered) cine.victim.dismemberT += 1;
     if (cine.timer >= cine.duration) {
       cine.victim.state = "ko";
       cine.attacker.state = "idle";
+      cine.victim.cinematicRole = null;
+      cine.attacker.cinematicRole = null;
       const label = cine.kind === "brutality" ? "BRUTALITY" : "FATALITY";
       const who = cine.attacker.char.name;
       state.cinematic = null;
@@ -497,29 +534,40 @@
     }
     Render.drawArena(ctx, state.t);
     Render.drawWorld(ctx, Fighter.world);
-    Render.drawFighter(ctx, state.p1, state.t);
-    Render.drawFighter(ctx, state.p2, state.t);
+    const thrown = state.p1.state === "thrown" ? state.p1 : state.p2.state === "thrown" ? state.p2 : null;
+    if (thrown) {
+      Render.drawFighter(ctx, thrown === state.p1 ? state.p2 : state.p1, state.t);
+      Render.drawFighter(ctx, thrown, state.t);
+    } else {
+      Render.drawFighter(ctx, state.p1, state.t);
+      Render.drawFighter(ctx, state.p2, state.t);
+    }
     Render.drawHitSparks(ctx, state.sparks);
     if (state.cinematic) Render.drawCinematic(ctx, state.cinematic, state.t);
+    if (Render.drawDetachedLimb) {
+      Render.drawDetachedLimb(ctx, state.p1, state.t);
+      Render.drawDetachedLimb(ctx, state.p2, state.t);
+    }
     ctx.restore();
     if (Fighter.world.flash > 0) {
       ctx.fillStyle = `rgba(255, 40, 70, ${Math.min(0.45, Fighter.world.flash / 28)})`;
       ctx.fillRect(0, 0, 1280, 720);
     }
     if (state.cinematic && state.cinematic.kind === "fatality") {
-      ctx.fillStyle = "rgba(8, 0, 4, 0.28)";
+      ctx.fillStyle = "rgba(8, 0, 4, 0.12)";
       ctx.fillRect(0, 0, 1280, 720);
     }
     Render.drawHud(ctx, state.p1, state.p2, state.timer, state.mode === "cpu" ? "VS CPU" : "VERSUS");
     Render.drawCombo(ctx, state.p1, state.p2, state.comboFlash);
 
     if (state.screen === "fight" && (state.intro > 0 || state.roundOver || state.finish > 0 || state.cinematic)) {
+      const cinematicBanner = !!state.cinematic;
       ctx.fillStyle = "rgba(7,6,12,0.35)";
-      ctx.fillRect(0, 300, 1280, state.finish > 0 ? 120 : 90);
+      ctx.fillRect(0, cinematicBanner ? 78 : 300, 1280, state.finish > 0 ? 120 : cinematicBanner ? 78 : 90);
       ctx.fillStyle = state.finish > 0 ? "#ff3355" : "#f4f0ff";
       ctx.font = "700 48px Trebuchet MS, sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(state.banner, 640, 360);
+      ctx.fillText(state.banner, 640, cinematicBanner ? 128 : 360);
       if (state.finish > 0) {
         const attacker = state.finishWho === 1 ? state.p1 : state.p2;
         ctx.fillStyle = "#f4f0ff";
@@ -529,7 +577,7 @@
       if (state.cinematic) {
         ctx.fillStyle = "#ffd36a";
         ctx.font = "22px Trebuchet MS, sans-serif";
-        ctx.fillText(state.cinematic.name, 640, 400);
+        ctx.fillText(state.cinematic.name, 640, cinematicBanner ? 154 : 400);
       }
       ctx.textAlign = "left";
     }
@@ -626,6 +674,11 @@
           state: state.p1.state,
           cooldown: state.p1.cooldown,
           combo: state.p1.combo,
+          lift: state.p1.lift,
+          spin: state.p1.spin,
+          throwTilt: state.p1.throwTilt,
+          dismembered: !!state.p1.dismembered,
+          dismemberT: state.p1.dismemberT || 0,
         },
         p2: state.p2 && {
           name: state.p2.char.name,
@@ -634,6 +687,11 @@
           health: state.p2.health,
           state: state.p2.state,
           combo: state.p2.combo,
+          lift: state.p2.lift,
+          spin: state.p2.spin,
+          throwTilt: state.p2.throwTilt,
+          dismembered: !!state.p2.dismembered,
+          dismemberT: state.p2.dismemberT || 0,
         },
         finish: state.finish,
         cinematic: state.cinematic && { kind: state.cinematic.kind, name: state.cinematic.name, timer: state.cinematic.timer },

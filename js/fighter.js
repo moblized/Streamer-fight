@@ -75,6 +75,10 @@
       throwPartner: null,
       lift: 0,
       spin: 0,
+      throwTilt: 0,
+      cinematicRole: null,
+      dismembered: false,
+      dismemberT: 0,
       dizzy: 0,
       usedHeal: false,
       usedRewind: false,
@@ -315,6 +319,9 @@
     defender.blocking = false;
     defender.crouching = false;
     defender.lift = 0;
+    defender.spin = 0;
+    defender.throwTilt = 0;
+    attacker.spin = 0;
     global.StreamerFightAudio.throwMove();
     spawnFx(defender.x, defender.y - 90, attacker.char.color, 10, 6);
   }
@@ -468,13 +475,27 @@
     if (f.state === "throwing") {
       const t = f.timer;
       if (opponent) {
-        opponent.x = f.x + f.facing * 46;
         opponent.y = GROUND;
-        opponent.lift = t < 18 ? Math.min(78, t * 4.4) : Math.max(0, 78 - (t - 18) * 5);
-        opponent.spin = t * 0.18 * f.facing;
         opponent.facing = -f.facing;
+        opponent.spin = 0;
+        if (t < 16) {
+          opponent.x = f.x + f.facing * 76;
+          opponent.lift = Math.min(86, t * 6.2);
+          opponent.throwTilt = 0;
+        } else if (t < 32) {
+          const p = (t - 16) / 16;
+          opponent.x = f.x + f.facing * (76 + p * 168);
+          opponent.lift = 86 + Math.sin(p * Math.PI) * 52;
+          opponent.throwTilt = 0.12 * Math.sin(p * Math.PI);
+        } else {
+          const p = Math.min(1, (t - 32) / 10);
+          opponent.x = f.x + f.facing * 250;
+          opponent.lift = Math.max(0, 32 * (1 - p));
+          opponent.throwTilt = 0.05 * (1 - p);
+        }
+        clampStage(opponent);
       }
-      if (t === 22 && opponent) applyThrowDamage(f, opponent);
+      if (t === 34 && opponent) applyThrowDamage(f, opponent);
       if (f.throwTimer <= 0) {
         f.state = "idle";
         f.attack = null;
@@ -482,6 +503,7 @@
         if (opponent) {
           opponent.lift = 0;
           opponent.spin = 0;
+          opponent.throwTilt = 0;
           opponent.throwPartner = null;
           if (opponent.health <= 0) {
             opponent.state = "dizzy";
@@ -555,7 +577,6 @@
     if (f.state === "thrown") {
       f.timer += 1;
       if (opponent && opponent.state === "throwing") {
-        f.x = opponent.x + opponent.facing * 46;
         f.facing = -opponent.facing;
       }
       clampStage(f);
@@ -809,7 +830,16 @@
 
   function separate(a, b) {
     if (a.invuln > 0 || b.invuln > 0) return;
-    if (a.state === "throwing" || b.state === "throwing" || a.state === "thrown" || b.state === "thrown") return;
+    if (
+      a.state === "throwing" ||
+      b.state === "throwing" ||
+      a.state === "thrown" ||
+      b.state === "thrown" ||
+      a.state === "cinematic" ||
+      b.state === "cinematic"
+    ) {
+      return;
+    }
     const minDist = (a.w + b.w) / 2 - 8;
     const dx = b.x - a.x;
     const dist = Math.abs(dx);

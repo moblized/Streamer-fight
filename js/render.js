@@ -421,24 +421,27 @@
     if (!cine) return;
     const v = cine.victim;
     const a = cine.attacker;
+    const torn = !!v.dismembered;
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    ctx.globalAlpha = torn ? 0.28 : 0.55;
     ctx.strokeStyle = cine.kind === "fatality" ? "#ff3355" : a.char.color;
-    ctx.lineWidth = 5;
+    ctx.lineWidth = torn ? 3 : 5;
     ctx.beginPath();
-    ctx.arc(v.x, v.y - 110, 30 + (cine.timer % 24) * 3, 0, Math.PI * 2);
+    ctx.arc(torn ? a.x : v.x, (torn ? a.y : v.y) - 96, torn ? 28 : 48 + (cine.timer % 24) * 2, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
     if (cine.kind === "fatality") {
-      ctx.fillStyle = `rgba(180, 10, 30, ${0.12 + Math.sin(t * 0.2) * 0.05})`;
+      ctx.fillStyle = `rgba(180, 10, 30, ${torn ? 0.03 : 0.06 + Math.sin(t * 0.2) * 0.03})`;
       ctx.fillRect(0, 0, 1280, 720);
     }
-    for (let i = 0; i < 10; i++) {
-      const ang = t * 0.08 + i;
-      ctx.fillStyle = i % 2 ? a.char.color : "#ffd36a";
-      ctx.beginPath();
-      ctx.arc(v.x + Math.cos(ang) * (40 + i * 4), v.y - 90 + Math.sin(ang * 1.3) * 28, 3.2, 0, Math.PI * 2);
-      ctx.fill();
+    if (!torn) {
+      for (let i = 0; i < 10; i++) {
+        const ang = t * 0.08 + i;
+        ctx.fillStyle = i % 2 ? a.char.color : "#ffd36a";
+        ctx.beginPath();
+        ctx.arc(v.x + Math.cos(ang) * (40 + i * 4), v.y - 90 + Math.sin(ang * 1.3) * 28, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
 
@@ -517,19 +520,25 @@
         elbowF = 0.52;
       }
     } else if (f.state === "thrown") {
-      lean = 0.8;
-      armF = 0.9;
-      armB = 1.0;
+      lean = Math.max(-0.16, Math.min(0.16, f.throwTilt || 0));
+      armF = 0.55;
+      armB = 0.7;
     } else if (f.state === "dizzy") {
       lean = Math.sin((f.pose || 0) * 0.2) * 0.1;
       head = 0.2;
     } else if (f.state === "cinematic") {
-      armF = -1.7;
-      lean = 0.22;
+      armF = f.cinematicRole === "victim" ? 0.4 : -1.35;
+      lean = f.cinematicRole === "victim" ? -0.08 : 0.12;
     } else if (f.state === "ko") {
       lean = 1.15;
     }
     return { walk, idle, lean, armF, armB, elbowF, elbowB, legF, legB, kneeF, kneeB, crouch, head, hipDrop };
+  }
+
+  function drawDetachedLimb(ctx, f, t) {
+    const Art = global.StreamerFightArt;
+    if (!Art || !Art.ready() || !Art.drawDetachedLimb) return;
+    Art.drawDetachedLimb(ctx, f, t, lookOf(f.char));
   }
 
   function drawFighter(ctx, f, t) {
@@ -549,7 +558,7 @@
       ctx.translate(10, 18);
     } else {
       ctx.rotate(p.lean);
-      ctx.translate(0, p.idle * 0.3 + p.crouch - (f.lift || 0));
+      ctx.translate(0, p.idle * 0.3 + p.crouch - (f.state === "thrown" ? f.lift || 0 : 0));
     }
 
     ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -1620,6 +1629,7 @@
     drawCombo,
     drawCinematic,
     drawFighter,
+    drawDetachedLimb,
     drawPortrait,
     drawPreview,
     drawHitSparks,

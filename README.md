@@ -47,7 +47,7 @@ You can also run `npm start`.
 - Combo strings: land the fighter’s listed button string. After a connecting hit, a cancel window lets the next string button or Special come out early.
 - Combo specials: during that cancel window, press Special to chain into the fighter’s combo special.
 - Grabs and throws: press Grab at close range. Throws beat block. Both players grabbing at once is a throw tech.
-- Fatalities: after a KO, **FINISH THEM** appears. Enter that fighter’s fatality input before the timer ends.
+- Fatalities: after a KO, **FINISH THEM** appears. Enter that fighter’s fatality input before the timer ends. The finisher tears off one illustrated arm or leg; the remaining body stays readable, and the detached limb flies off as its own piece.
 - Brutalities: KO with the fighter’s listed brutality condition to skip the finish window and play a brutality.
 
 ## Roster
@@ -104,4 +104,4 @@ You can also run `npm start`.
 
 Included: acceleration-based movement, jump, crouch, light/heavy/special, block, hitstop, hit reactions, health bars, timer, round win, 20-character select, vs CPU, local versus, combo strings, cancel windows, combo specials, grabs/throws, fatalities, and brutalities. Each fighter uses original illustrated full-body art with idle and attack poses, plus procedural motion, FX, and camera work. The arena is an illustrated studio stage.
 
-Not included yet: online play or full photographed sprite sheets.
+Not included yet: online play or full photographed sprite sheets. Finisher animation still reuses the illustrated idle and attack poses, with cinematic spacing, FX, and fatality dismemberment.
