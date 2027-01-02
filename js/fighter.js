@@ -469,6 +469,26 @@
     return hit.combo >= (b.combo || 3);
   }
 
+  function throwGap(f, opponent) {
+    const Art = global.StreamerFightArt;
+    const Render = global.StreamerFightRender;
+    if (Art && Art.pairGap && Render && Render.LOOKS) {
+      return Art.pairGap(f, opponent, Render.LOOKS[f.char.id], Render.LOOKS[opponent.char.id]);
+    }
+    return 240;
+  }
+
+  function placeThrown(f, opponent, dist) {
+    opponent.x = f.x + f.facing * dist;
+    clampStage(opponent);
+    if (Math.abs(opponent.x - f.x) + 1 < dist) {
+      f.x = opponent.x - f.facing * dist;
+      clampStage(f);
+      opponent.x = f.x + f.facing * dist;
+      clampStage(opponent);
+    }
+  }
+
   function updateThrow(f, opponent) {
     f.timer += 1;
     f.throwTimer -= 1;
@@ -478,22 +498,22 @@
         opponent.y = GROUND;
         opponent.facing = -f.facing;
         opponent.spin = 0;
+        const gap = throwGap(f, opponent);
         if (t < 16) {
-          opponent.x = f.x + f.facing * 124;
-          opponent.lift = Math.min(42, t * 2.8);
-          opponent.throwTilt = 0.08;
-        } else if (t < 32) {
-          const p = (t - 16) / 16;
-          opponent.x = f.x + f.facing * (124 + p * 156);
-          opponent.lift = 42 + Math.sin(p * Math.PI) * 78;
-          opponent.throwTilt = 0.42 + 0.38 * Math.sin(p * Math.PI);
+          placeThrown(f, opponent, gap);
+          opponent.lift = Math.min(22, t * 1.4);
+          opponent.throwTilt = 0;
+        } else if (t < 34) {
+          const p = (t - 16) / 18;
+          placeThrown(f, opponent, gap + p * 168);
+          opponent.lift = 22 + Math.sin(p * Math.PI) * 70;
+          opponent.throwTilt = 0;
         } else {
-          const p = Math.min(1, (t - 32) / 10);
-          opponent.x = f.x + f.facing * 286;
-          opponent.lift = Math.max(0, 28 * (1 - p));
-          opponent.throwTilt = 0.48 * (1 - p);
+          const p = Math.min(1, (t - 34) / 10);
+          placeThrown(f, opponent, gap + 168);
+          opponent.lift = Math.max(0, 18 * (1 - p));
+          opponent.throwTilt = 0;
         }
-        clampStage(opponent);
       }
       if (t === 34 && opponent) applyThrowDamage(f, opponent);
       if (f.throwTimer <= 0) {

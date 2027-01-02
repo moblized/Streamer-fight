@@ -16,8 +16,36 @@
 
   // Sprite UVs for one readable limb. Flood-fill, or a polygon when the silhouette is a robe or coat.
   const LIMBS = {
-    grubb: { kind: "leg", box: [0.10, 0.76, 0.34, 0.24], seed: [0.26, 0.93], rad: 120 },
-    vexa: { kind: "leg", box: [0.00, 0.68, 0.30, 0.32], seed: [0.10, 0.91], rad: 140 },
+    grubb: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.12, 0.62],
+        [0.40, 0.62],
+        [0.42, 0.78],
+        [0.40, 0.92],
+        [0.38, 0.995],
+        [0.10, 0.995],
+        [0.10, 0.86],
+        [0.12, 0.72],
+      ],
+    },
+    vexa: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.14, 0.54],
+        [0.40, 0.54],
+        [0.36, 0.66],
+        [0.26, 0.76],
+        [0.20, 0.86],
+        [0.18, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.86],
+        [0.06, 0.74],
+        [0.12, 0.64],
+      ],
+    },
     mira: {
       kind: "arm",
       pose: "attack",
@@ -36,6 +64,7 @@
         [0.54, 0.345],
         [0.465, 0.275],
       ],
+      pieceSkip: "mira-rings",
     },
     ruckus: {
       kind: "arm",
@@ -50,7 +79,20 @@
         [0.00, 0.30],
       ],
     },
-    nyx: { kind: "leg", box: [0.00, 0.68, 0.32, 0.32], seed: [0.10, 0.94], rad: 140 },
+    nyx: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.02, 0.50],
+        [0.28, 0.50],
+        [0.30, 0.68],
+        [0.26, 0.86],
+        [0.28, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.78],
+        [0.02, 0.62],
+      ],
+    },
     hexa: {
       kind: "leg",
       mode: "poly",
@@ -87,24 +129,78 @@
         [0.48, 0.99],
       ],
     },
-    silt: { kind: "leg", box: [0.16, 0.76, 0.34, 0.24], seed: [0.22, 0.94], rad: 120 },
-    juno: { kind: "leg", box: [0.00, 0.70, 0.34, 0.30], seed: [0.14, 0.95], rad: 140 },
+    silt: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.16, 0.60],
+        [0.48, 0.60],
+        [0.50, 0.78],
+        [0.48, 0.90],
+        [0.46, 0.995],
+        [0.14, 0.995],
+        [0.12, 0.82],
+        [0.14, 0.70],
+      ],
+    },
+    juno: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.04, 0.50],
+        [0.32, 0.50],
+        [0.34, 0.68],
+        [0.30, 0.86],
+        [0.32, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.80],
+        [0.02, 0.64],
+      ],
+    },
     cobalt: {
       kind: "arm",
       pose: "attack",
       mode: "poly",
       poly: [
-        [0.58, 0.12],
-        [0.74, 0.08],
-        [0.90, 0.10],
-        [0.94, 0.18],
-        [0.86, 0.24],
-        [0.70, 0.26],
-        [0.58, 0.24],
+        [0.56, 0.10],
+        [0.72, 0.06],
+        [0.90, 0.08],
+        [0.96, 0.16],
+        [0.96, 0.30],
+        [0.88, 0.36],
+        [0.74, 0.34],
+        [0.62, 0.28],
+        [0.54, 0.20],
       ],
     },
-    marrow: { kind: "leg", box: [0.00, 0.70, 0.38, 0.30], seed: [0.16, 0.95], rad: 140 },
-    pippa: { kind: "leg", box: [0.00, 0.70, 0.36, 0.30], seed: [0.14, 0.95], rad: 140 },
+    marrow: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.08, 0.50],
+        [0.38, 0.50],
+        [0.40, 0.68],
+        [0.36, 0.86],
+        [0.38, 0.995],
+        [0.04, 0.995],
+        [0.04, 0.80],
+        [0.06, 0.64],
+      ],
+    },
+    pippa: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.02, 0.50],
+        [0.32, 0.50],
+        [0.34, 0.68],
+        [0.30, 0.86],
+        [0.32, 0.995],
+        [0.00, 0.995],
+        [0.00, 0.80],
+        [0.02, 0.64],
+      ],
+    },
     otto: {
       kind: "arm",
       mode: "poly",
@@ -118,8 +214,33 @@
         [0.06, 0.34],
       ],
     },
-    kite: { kind: "leg", box: [0.02, 0.72, 0.38, 0.28], seed: [0.18, 0.96], rad: 130 },
-    nox: { kind: "arm", box: [0.70, 0.16, 0.30, 0.32], seed: [0.91, 0.28], rad: 86 },
+    kite: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.08, 0.50],
+        [0.40, 0.50],
+        [0.42, 0.68],
+        [0.38, 0.86],
+        [0.40, 0.995],
+        [0.04, 0.995],
+        [0.04, 0.80],
+        [0.06, 0.64],
+      ],
+    },
+    nox: {
+      kind: "arm",
+      mode: "poly",
+      poly: [
+        [0.74, 0.18],
+        [0.90, 0.16],
+        [0.995, 0.22],
+        [0.995, 0.38],
+        [0.90, 0.46],
+        [0.76, 0.42],
+        [0.72, 0.30],
+      ],
+    },
     vera: {
       kind: "leg",
       mode: "poly",
@@ -129,26 +250,40 @@
         [0.43, 0.70],
         [0.40, 0.82],
         [0.36, 0.91],
-        [0.40, 0.995],
-        [0.00, 0.995],
-        [0.00, 0.90],
+        [0.38, 0.985],
+        [0.02, 0.985],
+        [0.02, 0.90],
         [0.05, 0.78],
         [0.12, 0.68],
       ],
-      clearFloor: [0.00, 0.92, 0.52, 0.08],
     },
-    dredge: { kind: "leg", box: [0.00, 0.68, 0.36, 0.32], seed: [0.16, 0.94], rad: 140 },
+    dredge: {
+      kind: "leg",
+      mode: "poly",
+      poly: [
+        [0.06, 0.52],
+        [0.36, 0.52],
+        [0.38, 0.70],
+        [0.34, 0.86],
+        [0.36, 0.995],
+        [0.02, 0.995],
+        [0.02, 0.80],
+        [0.04, 0.64],
+      ],
+    },
     solstice: {
       kind: "arm",
       mode: "poly",
       poly: [
-        [0.16, 0.26],
-        [0.34, 0.24],
-        [0.40, 0.34],
-        [0.38, 0.46],
-        [0.28, 0.50],
-        [0.16, 0.44],
-        [0.14, 0.34],
+        [0.06, 0.20],
+        [0.30, 0.18],
+        [0.40, 0.28],
+        [0.44, 0.40],
+        [0.42, 0.52],
+        [0.34, 0.60],
+        [0.18, 0.60],
+        [0.08, 0.50],
+        [0.04, 0.34],
       ],
     },
     wisp: {
@@ -372,6 +507,75 @@
       }
     }
     if (!count) return null;
+    const floorY = Math.floor(H * 0.88);
+    const isFloorGray = (r, g, b) =>
+      Math.abs(r - g) < 24 && Math.abs(g - b) < 24 && Math.abs(r - b) < 24 && r >= 100 && r <= 190;
+    for (let y = floorY; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const mi = y * W + x;
+        if (!mask[mi]) continue;
+        const i = mi * 4;
+        if (isFloorGray(px[i], px[i + 1], px[i + 2])) {
+          mask[mi] = 0;
+          count -= 1;
+        }
+      }
+    }
+    if (!count) return null;
+    // A short cut can leave the hand or shoe attached only through pixels the polygon missed.
+    // Pull those disconnected limb pixels into the same mask so the body loses them and the piece keeps them.
+    const padX = Math.max(8, Math.round(W * 0.06));
+    const padY = Math.max(8, Math.round(H * 0.04));
+    const gx0 = Math.max(0, x0 - padX);
+    const gy0 = Math.max(0, y0 - padY);
+    const gx1 = Math.min(W, x1 + padX);
+    const gy1 = Math.min(H, y1 + padY);
+    const torsoX = Math.round(W * 0.5);
+    const torsoY = Math.round(H * 0.42);
+    const reach = new Uint8Array(W * H);
+    const stack = [];
+    const seedReach = (x, y) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return;
+      const mi = y * W + x;
+      if (reach[mi] || mask[mi] || alphaAt(x, y) <= 18) return;
+      reach[mi] = 1;
+      stack.push(x, y);
+    };
+    seedReach(torsoX, torsoY);
+    if (!stack.length) {
+      for (let y = 0; y < H && !stack.length; y++) {
+        for (let x = 0; x < W; x++) seedReach(x, y);
+      }
+    }
+    while (stack.length) {
+      const y = stack.pop();
+      const x = stack.pop();
+      seedReach(x + 1, y);
+      seedReach(x - 1, y);
+      seedReach(x, y + 1);
+      seedReach(x, y - 1);
+    }
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (let y = gy0; y < gy1; y++) {
+        for (let x = gx0; x < gx1; x++) {
+          const mi = y * W + x;
+          if (mask[mi] || reach[mi] || alphaAt(x, y) <= 18) continue;
+          const i = mi * 4;
+          if (y >= floorY && isFloorGray(px[i], px[i + 1], px[i + 2])) continue;
+          const touches =
+            (x > 0 && mask[mi - 1]) ||
+            (x + 1 < W && mask[mi + 1]) ||
+            (y > 0 && mask[mi - W]) ||
+            (y + 1 < H && mask[mi + W]);
+          if (!touches) continue;
+          mark(x, y);
+          grew = true;
+        }
+      }
+    }
+    if (!count) return null;
     const bodyData = sctx.getImageData(0, 0, W, H);
     for (let y = miny; y <= maxy; y++) {
       for (let x = minx; x <= maxx; x++) {
@@ -379,20 +583,12 @@
         bodyData.data[(y * W + x) * 4 + 3] = 0;
       }
     }
-    if (spec.clearFloor) {
-      const fx0 = Math.max(0, Math.floor(spec.clearFloor[0] * W));
-      const fy0 = Math.max(0, Math.floor(spec.clearFloor[1] * H));
-      const fx1 = Math.min(W, Math.ceil((spec.clearFloor[0] + spec.clearFloor[2]) * W));
-      const fy1 = Math.min(H, Math.ceil((spec.clearFloor[1] + spec.clearFloor[3]) * H));
-      for (let y = fy0; y < fy1; y++) {
-        for (let x = fx0; x < fx1; x++) {
-          const i = (y * W + x) * 4;
-          if (bodyData.data[i + 3] <= 18) continue;
-          const r = bodyData.data[i];
-          const g = bodyData.data[i + 1];
-          const b = bodyData.data[i + 2];
-          const gray = Math.abs(r - g) < 22 && Math.abs(g - b) < 22 && r > 60 && r < 200;
-          if (gray) bodyData.data[i + 3] = 0;
+    for (let y = floorY; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        if (bodyData.data[i + 3] <= 18) continue;
+        if (isFloorGray(bodyData.data[i], bodyData.data[i + 1], bodyData.data[i + 2])) {
+          bodyData.data[i + 3] = 0;
         }
       }
     }
@@ -416,6 +612,14 @@
         if (!mask[y * W + x]) continue;
         const oi = (y * W + x) * 4;
         const pi = ((y - miny) * pw + (x - minx)) * 4;
+        if (spec.pieceSkip === "mira-rings") {
+          const r = px[oi];
+          const g = px[oi + 1];
+          const b = px[oi + 2];
+          const max = Math.max(r, g, b);
+          const min = Math.min(r, g, b);
+          if (max >= 168 && max - min <= 52) continue;
+        }
         pdata.data[pi] = px[oi];
         pdata.data[pi + 1] = px[oi + 1];
         pdata.data[pi + 2] = px[oi + 2];
@@ -454,6 +658,19 @@
       away: spec.kind === "leg" ? 1 : box[0] < 0.3 ? -1 : 1,
     };
     return tornCache[id];
+  }
+
+  function drawnFront(f, look) {
+    const img = spriteFor(f);
+    if (!img) return 96;
+    const height = bodyHeight(f.char, look);
+    const width = height * (img.width / img.height);
+    return width * 0.52;
+  }
+
+  function pairGap(a, b, lookA, lookB) {
+    if (!a || !b) return 240;
+    return Math.ceil(drawnFront(a, lookA) + drawnFront(b, lookB) + 72);
   }
 
   function spriteFor(f) {
@@ -795,6 +1012,7 @@
     drawPortrait,
     drawPreview,
     ids: IDS,
+    pairGap,
     debugTorn(id) {
       const torn = tornFor(id, tornSource(id));
       if (!torn) return null;

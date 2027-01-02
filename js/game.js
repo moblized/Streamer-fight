@@ -87,6 +87,14 @@
     }, 1400);
   }
 
+  function cinematicGap(attacker, victim) {
+    const Art = window.StreamerFightArt;
+    if (Art && Art.pairGap && Render.LOOKS) {
+      return Math.max(280, Art.pairGap(attacker, victim, Render.LOOKS[attacker.char.id], Render.LOOKS[victim.char.id]));
+    }
+    return 300;
+  }
+
   function startCinematic(kind, attacker, victim) {
     const move = kind === "brutality" ? attacker.char.brutality : attacker.char.fatality;
     state.cinematic = {
@@ -117,8 +125,9 @@
     const mid = (attacker.x + victim.x) / 2;
     attacker.facing = dir;
     victim.facing = -dir;
-    attacker.x = mid - dir * 148;
-    victim.x = mid + dir * 148;
+    const gap = cinematicGap(attacker, victim);
+    attacker.x = mid - dir * gap * 0.5;
+    victim.x = mid + dir * gap * 0.5;
     state.finish = 0;
     state.banner = kind === "brutality" ? "BRUTALITY" : "FATALITY";
     state.cam.zoom = 1.08;
@@ -144,8 +153,9 @@
     cine.victim.spin = 0;
     const dir = cine.attacker.facing >= 0 ? 1 : -1;
     const mid = (cine.attacker.x + cine.victim.x) / 2;
-    cine.attacker.x = Math.max(180, Math.min(1100, mid - dir * 148));
-    cine.victim.x = Math.max(180, Math.min(1100, mid + dir * 148));
+    const gap = cinematicGap(cine.attacker, cine.victim);
+    cine.attacker.x = Math.max(180, Math.min(1100, mid - dir * gap * 0.5));
+    cine.victim.x = Math.max(180, Math.min(1100, mid + dir * gap * 0.5));
     cine.attacker.y = 560;
     cine.victim.y = 560;
     state.cam.x += (mid - state.cam.x) * 0.12;
