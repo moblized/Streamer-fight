@@ -103,7 +103,7 @@
     const activeStart = move.startup;
     const activeEnd = move.startup + move.active;
     if (f.timer < activeStart || f.timer >= activeEnd) return null;
-    const reach = move.grab ? Math.max(move.reach, GRAB_RANGE) : move.reach;
+    const reach = move.grab ? Math.max(move.reach, GRAB_RANGE, 220) : move.reach;
     const x = f.facing > 0 ? f.x + 8 : f.x - 8 - reach;
     let y = f.y - (f.crouching ? 78 : 118);
     let h = move.height;
@@ -489,6 +489,22 @@
     return 160;
   }
 
+  function grabReach(f, opponent) {
+    return Math.max(GRAB_RANGE + 8, holdGap(f, opponent) + 24);
+  }
+
+  function spaceGrab(attacker, defender) {
+    if (!attacker || !defender) return;
+    if (defender.state === "ko" || defender.state === "cinematic") return;
+    const gap = holdGap(attacker, defender);
+    if (Math.abs(defender.x - attacker.x) + 1 < gap) {
+      placeThrown(attacker, defender, gap);
+    }
+    defender.facing = -attacker.facing;
+    defender.lift = 0;
+    defender.throwTilt = 0;
+  }
+
   function placeThrown(f, opponent, dist) {
     opponent.x = f.x + f.facing * dist;
     clampStage(opponent);
@@ -675,6 +691,7 @@
       f.x += f.vx;
       f.vx *= 0.82;
       clampStage(f);
+      if (f.state === "grab" && opponent) spaceGrab(f, opponent);
       if (f.timer >= total) {
         f.state = "idle";
         f.attack = null;
@@ -705,6 +722,7 @@
       } else if (grabBuf) {
         consumeBuffer(f, "grab");
         startMove(f, f.char.grab, "grab");
+        spaceGrab(f, opponent);
       } else if (specBuf || input.special) {
         const buf = specBuf || {
           crouch: input.crouch,
@@ -866,6 +884,8 @@
       b.state === "throwing" ||
       a.state === "thrown" ||
       b.state === "thrown" ||
+      a.state === "grab" ||
+      b.state === "grab" ||
       a.state === "cinematic" ||
       b.state === "cinematic"
     ) {
@@ -903,7 +923,7 @@
     }
     if (!overlaps(box, hurtbox(defender))) return;
     if (move.grab) {
-      if (Math.abs(defender.x - attacker.x) > GRAB_RANGE + 8) return;
+      if (Math.abs(defender.x - attacker.x) > grabReach(attacker, defender)) return;
       if (defender.state === "grab") {
         techThrow(attacker, defender);
         return;

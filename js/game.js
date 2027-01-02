@@ -545,6 +545,7 @@
     Render.drawArena(ctx, state.t);
     Render.drawWorld(ctx, Fighter.world);
     const thrown = state.p1.state === "thrown" ? state.p1 : state.p2.state === "thrown" ? state.p2 : null;
+    const grabber = state.p1.state === "grab" ? state.p1 : state.p2.state === "grab" ? state.p2 : null;
     if (thrown) {
       const thrower = thrown === state.p1 ? state.p2 : state.p1;
       const holding = thrower.state === "throwing" && thrower.timer < 16;
@@ -555,6 +556,10 @@
         Render.drawFighter(ctx, thrower, state.t);
         Render.drawFighter(ctx, thrown, state.t);
       }
+    } else if (grabber) {
+      const victim = grabber === state.p1 ? state.p2 : state.p1;
+      Render.drawFighter(ctx, victim, state.t);
+      Render.drawFighter(ctx, grabber, state.t);
     } else {
       Render.drawFighter(ctx, state.p1, state.t);
       Render.drawFighter(ctx, state.p2, state.t);
